@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  username  String   @unique
+  password  String
+  role      String   @default("STUDENT")
+  name      String?
+  email     String?
+  status    Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  coursesCreated  Course[]        @relation("teacher")
+  enrollments     Enrollment[]
+  examRecords     ExamRecord[]
+  answerDetails   AnswerDetail[]
+  sentMessages    Message[]       @relation("sender")
+  receivedMessages Message[]      @relation("receiver")
+  readRecords     AnnouncementRead[]
+}
+
+model Course {
+  id          Int      @id @default(autoincrement())
+  name        String
+  subject     String?
+  teacherId   Int
+  description String?
+  status      String   @default("ACTIVE")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  teacher       User              @relation("teacher", fields: [teacherId], references: [id])
+  enrollments   Enrollment[]
+  exams         Exam[]
+  announcements Announcement[]
+  documents     Document[]
+  kbItems       KnowledgeBaseItem[]
+}
+
+model Enrollment {
+  id        Int      @id @default(autoincrement())
+  studentId Int
+  courseId  Int
+  status    String   @default("ACTIVE")
+  createdAt DateTime @default(now())
+
+  student User   @relation(fields: [studentId], references: [id])
+  course  Course @relation(fields: [courseId], references: [id])
+
+  @@unique([studentId, courseId])
+}
+
+model Exam {
+  id          Int      @id @default(autoincrement())
+  courseId    Int
+  title       String
+  description String?
+  duration    Int      @default(60)
+  totalScore  Int      @default(100)
+  status      String   @default("DRAFT")
+  startTime   DateTime?
+  endTime     DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course      Course        @relation(fields: [courseId], references: [id])
+  questions   Question[]
+  examRecords ExamRecord[]
+
+  @@index([courseId])
+}
+
+model Question {
+  id            Int    @id @default(autoincrement())
+  examId        Int
+  type          String
+  content       String
+  options       String?
+  correctAnswer String
+  score         Float  @default(0)
+  sortOrder     Int    @default(0)
+
+  exam          Exam           @relation(fields: [examId], references: [id])
+  answerDetails AnswerDetail[]
+
+  @@index([examId])
+}
+
+model ExamRecord {
+  id               Int      @id @default(autoincrement())
+  examId           Int
+  studentId        Int
+  status           String   @default("IN_PROGRESS")
+  totalScoreEarned Float    @default(0)
+  startedAt        DateTime @default(now())
+  submittedAt      DateTime?
+  isTimeout        Boolean  @default(false)
+
+  exam          Exam           @relation(fields: [examId], references: [id])
+  student       User           @relation(fields: [studentId], references: [id])
+  answerDetails AnswerDetail[]
+
+  @@index([examId])
+  @@index([studentId])
+}
+
+model AnswerDetail {
+  id              Int      @id @default(autoincrement())
+  examRecordId    Int
+  questionId      Int
+  studentId       Int
+  answerContent   String?
+  isCorrect       Boolean  @default(false)
+  scoreEarned     Float    @default(0)
+  aiAnalysis      String?
+  teacherScore    Int?
+  teacherComment  String?
+
+  examRecord ExamRecord @relation(fields: [examRecordId], references: [id])
+  question   Question   @relation(fields: [questionId], references: [id])
+  student    User       @relation(fields: [studentId], references: [id])
+
+  @@index([studentId, isCorrect])
+}
+
+model Document {
+  id          Int      @id @default(autoincrement())
+  courseId    Int
+  fileName    String
+  fileType    String?
+  fileSize    Int      @default(0)
+  fileUrl     String
+  uploadBy    Int
+  downloadCount Int   @default(0)
+  createdAt   DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([courseId])
+}
+
+model Announcement {
+  id        Int      @id @default(autoincrement())
+  courseId  Int?
+  title     String
+  content   String
+  scope     String   @default("ALL")
+  isPinned  Boolean  @default(false)
+  createdBy Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  course      Course?           @relation(fields: [courseId], references: [id])
+  readRecords AnnouncementRead[]
+
+  @@index([courseId])
+}
+
+model AnnouncementRead {
+  id             Int      @id @default(autoincrement())
+  announcementId Int
+  userId         Int
+  readAt         DateTime @default(now())
+
+  announcement Announcement @relation(fields: [announcementId], references: [id])
+  user         User         @relation(fields: [userId], references: [id])
+
+  @@unique([announcementId, userId])
+}
+
+model Message {
+  id         Int      @id @default(autoincrement())
+  senderId   Int
+  receiverId Int
+  courseId   Int?
+  content    String
+  isRead     Int      @default(0)
+  createdAt  DateTime @default(now())
+
+  sender   User @relation("sender", fields: [senderId], references: [id])
+  receiver User @relation("receiver", fields: [receiverId], references: [id])
+
+  @@index([receiverId, isRead])
+}
+
+model KnowledgeBaseItem {
+  id        Int      @id @default(autoincrement())
+  courseId  Int
+  title     String
+  content   String?
+  chunkCount Int     @default(0)
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@index([courseId])
+}
+
+model Task {
+  id            String   @id
+  type          String
+  status        String   @default("PENDING")
+  progress      Int      @default(0)
+  message       String?
+  result        String?
+  estimatedTime Int      @default(30)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model StatCourseExam {
+  id           Int      @id @default(autoincrement())
+  courseId     Int
+  examId       Int
+  avgScore     Float?
+  passRate     Float?
+  maxScore     Float?
+  minScore     Float?
+  studentCount Int      @default(0)
+  stdDeviation Float?
+  calcTime     DateTime @default(now())
+}
+
+model PromptTemplate {
+  id            Int      @id @default(autoincrement())
+  sceneCode     String
+  version       String
+  content       String
+  compatibleModels String?
+  modifierId    Int?
+  changeNote    String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+model Resource {
+  id             Int      @id @default(autoincrement())
+  title          String
+  author         String?
+  subject        String?
+  resourceType   String
+  fileUrl        String
+  fileSize       Int?
+  status         String   @default("PENDING_REVIEW")
+  reviewComment  String?
+  downloadCount  Int      @default(0)
+  uploadedBy     Int
+  createdAt      DateTime @default(now())
+}
+
+model PolicyDocument {
+  id           Int      @id @default(autoincrement())
+  title        String
+  documentType String
+  filePath     String
+  parseStatus  String   @default("PENDING")
+  tripleCount  Int      @default(0)
+  uploadedBy   Int
+  createdAt    DateTime @default(now())
+}
+
+model AuditLog {
+  id              Int      @id @default(autoincrement())
+  traceId         String
+  userId          Int?
+  apiEndpoint     String
+  method          String
+  responseCode    Int
+  executionMs     Int
+  aiConfidence    Float?
+  riskScore       Int?
+  isAnomalous     Boolean  @default(false)
+  createdAt       DateTime @default(now())
+}
+
+model SysConfig {
+  id    Int    @id @default(autoincrement())
+  key   String @unique
+  value String
+}

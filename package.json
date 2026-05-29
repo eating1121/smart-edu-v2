@@ -1,0 +1,21 @@
+{
+  "name": "smart-edu-v2",
+  "version": "2.0.0",
+  "private": true,
+  "description": "SmartEDU v2 — 智能教育平台（前后端一体化开发环境）",
+  "scripts": {
+    "dev": "concurrently -n BE,FE -c blue,green \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev:start",
+    "dev:frontend": "cd frontend && npm run dev:start",
+    "dev:stop": "npx kill-port 8022 3022",
+    "dev:restart": "npm run dev:stop && npm run dev",
+    "setup": "cd backend && npm run db:sync",
+    "test:admin": "cd frontend && npx playwright test tests/admin-full-test.spec.js",
+    "test:teacher": "cd ../test-teacher/frontend && npx playwright test tests/teacher-full-test.spec.js",
+    "test:student": "cd ../test-student/frontend && npx playwright test tests/student-full-test.spec.js"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "kill-port": "^2.0.1"
+  }
+}
