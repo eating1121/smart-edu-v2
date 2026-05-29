@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useCallback } from 'react';
 import authApi from '../api/authApi';
+import userApi from '../api/userApi';
 import { tokenUtil } from '../utils/token';
 import { ROLES } from '../utils/constants';
 
@@ -28,7 +29,14 @@ export function AuthProvider({ children }) {
     try {
       const response = await authApi.login(username, password);
       const { token, userId, role, expiresIn } = response.data;
-      const userData = { userId, username, role, expiresIn };
+      const userData = {
+        userId,
+        username,
+        role,
+        expiresIn,
+        name: response.data.name,
+        email: response.data.email,
+      };
       tokenUtil.setToken(token);
       tokenUtil.setUser(userData);
       setUser(userData);
@@ -53,6 +61,50 @@ export function AuthProvider({ children }) {
     window.location.href = '/login';
   }, []);
 
+  const refreshUser = useCallback(async () => {
+    const saved = tokenUtil.getUser();
+    if (!saved?.userId) return null;
+    try {
+      const res = await userApi.getUser(saved.userId);
+      const data = res?.data || res;
+      const updated = {
+        ...saved,
+        username: data.username ?? saved.username,
+        name: data.name ?? saved.name,
+        email: data.email ?? saved.email,
+        role: data.role ?? saved.role,
+      };
+      tokenUtil.setUser(updated);
+      setUser(updated);
+      return updated;
+    } catch {
+      return saved;
+    }
+  }, []);
+
+  const updateProfile = useCallback(async (payload) => {
+    const saved = tokenUtil.getUser();
+    if (!saved?.userId) throw new Error('未登录');
+    const res = await userApi.updateUser(saved.userId, payload);
+    const data = res?.data || res;
+    const updated = {
+      ...saved,
+      name: data.name ?? saved.name,
+      email: data.email ?? saved.email,
+      username: data.username ?? saved.username,
+    };
+    tokenUtil.setUser(updated);
+    setUser(updated);
+    return updated;
+  }, []);
+
+  const deactivateAccount = useCallback(async () => {
+    const saved = tokenUtil.getUser();
+    if (!saved?.userId) throw new Error('未登录');
+    await userApi.updateUser(saved.userId, { status: 0 });
+    logout();
+  }, [logout]);
+
   const isTeacher = user?.role === ROLES.TEACHER;
   const isStudent = user?.role === ROLES.STUDENT;
   const isAdmin = user?.role === ROLES.ADMIN;
@@ -68,6 +120,9 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    refreshUser,
+    updateProfile,
+    deactivateAccount,
   };
 
   return (

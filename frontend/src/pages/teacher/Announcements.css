@@ -1,0 +1,219 @@
+.announcements-page {
+  margin: -24px;
+  padding: 24px;
+  min-height: calc(100vh - 64px);
+  background: linear-gradient(180deg, #eef2fb 0%, #f5f7fc 100%);
+  display: flex;
+  flex-direction: column;
+}
+
+.announcements-page .page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.announcements-page .page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #1d39c4;
+}
+
+.announcements-page .btn-history {
+  background: linear-gradient(90deg, #597ef7 0%, #9254de 100%);
+  border: none;
+  border-radius: 8px;
+  height: 38px;
+  padding: 0 18px;
+  color: #fff;
+}
+
+.announcements-page .btn-history:hover {
+  color: #fff !important;
+  opacity: 0.92;
+}
+
+.announcements-page .panel-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(29, 57, 196, 0.06);
+  border: 1px solid #f0f0f0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.announcements-page .panel-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #262626;
+}
+
+.announcements-page .panel-head-icon {
+  color: #1677ff;
+  font-size: 18px;
+}
+
+.announcements-page .panel-body {
+  padding: 20px;
+  flex: 1;
+}
+
+.announcements-page .form-label {
+  font-weight: 600;
+  color: #262626;
+}
+
+.announcements-page .form-label-required::before {
+  display: inline-block;
+  margin-right: 4px;
+  color: #ff4d4f;
+  content: '*';
+}
+
+.announcements-page .form-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 24px;
+  flex-wrap: wrap;
+}
+
+.announcements-page .btn-publish {
+  background: #1677ff;
+  border-color: #1677ff;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 22px;
+}
+
+.announcements-page .btn-publish:hover {
+  background: #4096ff !important;
+  border-color: #4096ff !important;
+}
+
+.announcements-page .btn-preview {
+  background: linear-gradient(90deg, #597ef7 0%, #9254de 100%);
+  border: none;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 22px;
+  color: #fff;
+}
+
+.announcements-page .btn-preview:hover {
+  color: #fff !important;
+  opacity: 0.92;
+}
+
+.announcements-page .btn-clear {
+  background: #434343;
+  border-color: #434343;
+  border-radius: 8px;
+  height: 40px;
+  padding: 0 22px;
+  color: #fff;
+}
+
+.announcements-page .btn-clear:hover {
+  background: #595959 !important;
+  border-color: #595959 !important;
+  color: #fff !important;
+}
+
+.announcements-page .course-tag {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  background: #f5f5f5;
+  border: 1px solid #e8e8e8;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.announcements-page .course-tag .course-name {
+  color: #262626;
+  font-weight: 500;
+}
+
+.announcements-page .course-tag .course-code {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.announcements-page .status-pending {
+  display: inline-block;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  color: #fa8c16;
+  border-radius: 4px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.announcements-page .status-pushed {
+  display: inline-block;
+  background: #f6ffed;
+  border: 1px solid #b7eb8f;
+  color: #52c41a;
+  border-radius: 4px;
+  padding: 2px 10px;
+  font-size: 12px;
+}
+
+.announcements-page .action-btn-view {
+  color: #1677ff;
+  border-color: #91caff;
+}
+
+.announcements-page .action-btn-edit {
+  color: #722ed1;
+  border-color: #d3adf7;
+}
+
+.announcements-page .action-btn-pin {
+  color: #faad14;
+  border-color: #ffe58f;
+}
+
+.announcements-page .action-btn-pin.active {
+  background: #fffbe6;
+}
+
+.announcements-page .panel-card .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.announcements-page .page-footer {
+  margin-top: auto;
+  padding-top: 32px;
+  text-align: center;
+  color: #bfbfbf;
+  font-size: 13px;
+}
+
+.announcements-page .edit-hint {
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  border-radius: 8px;
+  padding: 8px 12px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #1677ff;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}

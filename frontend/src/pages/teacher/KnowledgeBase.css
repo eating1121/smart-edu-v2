@@ -1,0 +1,349 @@
+.knowledge-base-page {
+  margin: -24px;
+  padding: 24px;
+  min-height: calc(100vh - 64px);
+  background: linear-gradient(180deg, #eef2fb 0%, #f5f7fc 100%);
+}
+
+.knowledge-base-page .kb-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.knowledge-base-page .kb-page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #1d39c4;
+}
+
+.knowledge-base-page .kb-header-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.knowledge-base-page .btn-refresh-data {
+  background: linear-gradient(90deg, #597ef7 0%, #9254de 100%);
+  border: none;
+  border-radius: 8px;
+  height: 38px;
+  color: #fff;
+  padding: 0 18px;
+}
+
+.knowledge-base-page .btn-refresh-data:hover {
+  color: #fff !important;
+  opacity: 0.92;
+}
+
+.knowledge-base-page .btn-upload-doc {
+  background: #1677ff;
+  border-color: #1677ff;
+  border-radius: 8px;
+  height: 38px;
+  padding: 0 18px;
+}
+
+.knowledge-base-page .btn-upload-doc:hover {
+  background: #4096ff !important;
+  border-color: #4096ff !important;
+}
+
+.knowledge-base-page .stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 12px rgba(29, 57, 196, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  height: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.knowledge-base-page .stat-card .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1.2;
+}
+
+.knowledge-base-page .stat-card .stat-label {
+  font-size: 14px;
+  color: #8c8c8c;
+  margin-bottom: 6px;
+}
+
+.knowledge-base-page .stat-card .stat-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.knowledge-base-page .stat-icon-blue {
+  background: #e6f4ff;
+  color: #1677ff;
+}
+
+.knowledge-base-page .stat-icon-green {
+  background: #f6ffed;
+  color: #52c41a;
+}
+
+.knowledge-base-page .stat-icon-purple {
+  background: #f9f0ff;
+  color: #722ed1;
+}
+
+.knowledge-base-page .stat-icon-orange {
+  background: #fff7e6;
+  color: #fa8c16;
+}
+
+.knowledge-base-page .panel-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(29, 57, 196, 0.06);
+  border: none;
+  margin-bottom: 20px;
+}
+
+.knowledge-base-page .panel-card .panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid #f0f0f0;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.knowledge-base-page .panel-card .panel-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #262626;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.knowledge-base-page .panel-card .panel-title-icon {
+  color: #1677ff;
+}
+
+.knowledge-base-page .panel-card .panel-body {
+  padding: 20px;
+}
+
+.knowledge-base-page .panel-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.knowledge-base-page .course-kb-card {
+  background: linear-gradient(135deg, #fafbff 0%, #f5f8ff 100%);
+  border: 1px solid #e6f0ff;
+  border-radius: 12px;
+  padding: 22px 24px;
+}
+
+.knowledge-base-page .course-kb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.knowledge-base-page .course-kb-name {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #1a1a2e;
+}
+
+.knowledge-base-page .course-kb-code {
+  font-size: 13px;
+  color: #8c8c8c;
+}
+
+.knowledge-base-page .course-kb-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.knowledge-base-page .btn-test-search {
+  color: #595959;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  padding: 4px 8px;
+  height: auto;
+}
+
+.knowledge-base-page .btn-test-search:hover {
+  color: #1677ff !important;
+  background: transparent !important;
+}
+
+.knowledge-base-page .btn-view-blocks {
+  background: #1677ff;
+  border-color: #1677ff;
+  border-radius: 8px;
+}
+
+.knowledge-base-page .btn-clear-kb {
+  background: #fff;
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+  border-radius: 8px;
+}
+
+.knowledge-base-page .btn-clear-kb:hover {
+  color: #ff7875 !important;
+  border-color: #ff7875 !important;
+  background: #fff2f0 !important;
+}
+
+.knowledge-base-page .btn-build-kb {
+  background: #52c41a;
+  border-color: #52c41a;
+  border-radius: 8px;
+}
+
+.knowledge-base-page .course-kb-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .knowledge-base-page .course-kb-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+.knowledge-base-page .course-stat-box {
+  background: #fff;
+  border-radius: 8px;
+  padding: 14px 16px;
+  text-align: center;
+  border: 1px solid #f0f0f0;
+}
+
+.knowledge-base-page .course-stat-box .value {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1.2;
+}
+
+.knowledge-base-page .course-stat-box .label {
+  font-size: 12px;
+  color: #8c8c8c;
+  margin-top: 4px;
+}
+
+.knowledge-base-page .carousel-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.knowledge-base-page .carousel-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9d9d9;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.knowledge-base-page .carousel-dot.active {
+  background: #1677ff;
+  transform: scale(1.15);
+}
+
+.knowledge-base-page .view-all-btn {
+  background: linear-gradient(90deg, #597ef7 0%, #9254de 100%);
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 13px;
+  height: 32px;
+  padding: 0 16px;
+}
+
+.knowledge-base-page .view-all-btn:hover {
+  color: #fff !important;
+  opacity: 0.9;
+}
+
+.knowledge-base-page .status-completed {
+  color: #52c41a;
+  font-weight: 500;
+}
+
+.knowledge-base-page .status-pending {
+  color: #8c8c8c;
+}
+
+.knowledge-base-page .status-processing {
+  color: #1677ff;
+}
+
+.knowledge-base-page .status-failed {
+  color: #ff4d4f;
+}
+
+.knowledge-base-page .doc-action-btn {
+  border-radius: 6px;
+}
+
+.knowledge-base-page .doc-download-btn {
+  color: #1677ff;
+  border-color: #91caff;
+}
+
+.knowledge-base-page .kb-build-banner {
+  margin-top: 14px;
+  padding: 10px 14px;
+  background: #e6f4ff;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.knowledge-base-page .hidden-upload {
+  display: none;
+}
+
+.knowledge-base-page .panel-card .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+}
+
+.knowledge-base-page .panel-card .ant-table-wrapper {
+  border-radius: 8px;
+  overflow: hidden;
+}

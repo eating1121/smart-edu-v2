@@ -17,7 +17,14 @@ router.get('/', async (req, res) => {
 
 // GET /api/v1/users/:id
 router.get('/:id', async (req, res) => {
-  const user = await prisma.user.findUnique({ where: { id: Number(req.params.id) } });
+  const id = Number(req.params.id);
+  if (req.user.role !== 'ADMIN' && req.user.id !== id) {
+    return res.status(403).json({ code: 403, message: '无权查看该用户信息' });
+  }
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, username: true, role: true, name: true, email: true, status: true, createdAt: true, updatedAt: true },
+  });
   if (!user) return res.status(404).json({ code: 404, message: '用户不存在' });
   res.json({ code: 200, message: 'success', data: user });
 });
@@ -38,14 +45,36 @@ router.post('/', async (req, res) => {
 // PUT /api/v1/users/:id — update user
 router.put('/:id', async (req, res) => {
   const id = Number(req.params.id);
-  const { name, email, role, password, status } = req.body;
+  if (req.user.role !== 'ADMIN' && req.user.id !== id) {
+    return res.status(403).json({ code: 403, message: '无权修改该用户信息' });
+  }
+
+  const existing = await prisma.user.findUnique({ where: { id } });
+  if (!existing) return res.status(404).json({ code: 404, message: '用户不存在' });
+
+  const { name, email, role, password, status, currentPassword } = req.body;
   const data = {};
   if (name !== undefined) data.name = name;
   if (email !== undefined) data.email = email;
-  if (role !== undefined) data.role = role;
-  if (status !== undefined) data.status = status;
-  if (password) data.password = await bcrypt.hash(password, 10);
-  const user = await prisma.user.update({ where: { id }, data });
+  if (req.user.role === 'ADMIN' && role !== undefined) data.role = role;
+  if (req.user.role === 'ADMIN' && status !== undefined) data.status = status;
+  if (req.user.role !== 'ADMIN' && status === 0 && req.user.id === id) {
+    data.status = 0;
+  }
+  if (password) {
+    if (!currentPassword) {
+      return res.status(400).json({ code: 400, message: '修改密码需提供当前密码' });
+    }
+    const valid = await bcrypt.compare(currentPassword, existing.password);
+    if (!valid) return res.status(400).json({ code: 400, message: '当前密码不正确' });
+    data.password = await bcrypt.hash(password, 10);
+  }
+
+  const user = await prisma.user.update({
+    where: { id },
+    data,
+    select: { id: true, username: true, role: true, name: true, email: true, status: true, createdAt: true, updatedAt: true },
+  });
   res.json({ code: 200, data: user });
 });
 

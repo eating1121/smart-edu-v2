@@ -34,11 +34,14 @@ export default function Messages() {
     if (!user?.userId) return;
     setLoading(true);
     try {
-      const params = {};
+      const params = { visibleOnly: 'true' };
       if (activeCategory !== 'all') params.category = activeCategory;
       const res = await announcementApi.getMyAnnouncements(params);
       const data = Array.isArray(res.data) ? res.data : [];
-      setMessages(data);
+      const sorted = [...data].sort(
+        (a, b) => new Date(b.publishedAt || b.createdAt) - new Date(a.publishedAt || a.createdAt),
+      );
+      setMessages(sorted);
 
       // Auto-select first message if none selected
       if (data.length > 0 && !selectedMessage) {

@@ -23,7 +23,10 @@ export default function KnowledgeOverview({
         const moduleMatch = mod.name?.toLowerCase().includes(kw)
           || mod.description?.toLowerCase().includes(kw);
         const points = (mod.knowledgePoints || []).filter(
-          (p) => moduleMatch || p.toLowerCase().includes(kw),
+          (p) => {
+            const text = typeof p === 'string' ? p : (p?.content || p?.knowledgePoint || '');
+            return moduleMatch || text.toLowerCase().includes(kw);
+          },
         );
         if (moduleMatch || points.length > 0) {
           return { ...mod, knowledgePoints: moduleMatch ? mod.knowledgePoints : points };
@@ -107,7 +110,7 @@ export default function KnowledgeOverview({
                     <List.Item style={{ padding: '6px 0', border: 'none' }}>
                       <Text>
                         <Tag color="processing" style={{ marginRight: 8 }}>{i + 1}</Tag>
-                        {point}
+                        {typeof point === 'string' ? point : (point?.content || point?.knowledgePoint || '')}
                       </Text>
                     </List.Item>
                   )}

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import { randomUUID } from 'crypto';
 import prisma from '../db.js';
 import {
   summarizeDocument,
@@ -219,6 +220,242 @@ export async function getKnowledgeBaseStatus(courseId) {
   };
 }
 
+export function getPointText(point) {
+  if (typeof point === 'string') return point;
+  return point?.content || point?.knowledgePoint || '';
+}
+
+function pickSourceFile(modIdx, sourceDocuments) {
+  if (!sourceDocuments?.length) return '未知来源';
+  return sourceDocuments[modIdx % sourceDocuments.length];
+}
+
+function toChunkObject(point, mod, modIdx, pointIdx, sourceDocuments, generatedAt) {
+  const content = getPointText(point);
+  if (typeof point === 'object' && point?.id) {
+    return {
+      id: point.id,
+      content,
+      moduleName: point.moduleName || mod.name,
+      moduleIndex: point.moduleIndex ?? modIdx,
+      sourceFile: point.sourceFile || pickSourceFile(modIdx, sourceDocuments),
+      status: point.status || 'PROCESSED',
+      createdAt: point.createdAt || generatedAt || new Date().toISOString(),
+    };
+  }
+  return {
+    id: randomUUID(),
+    content,
+    moduleName: mod.name,
+    moduleIndex: modIdx,
+    sourceFile: pickSourceFile(modIdx, sourceDocuments),
+    status: 'PROCESSED',
+    createdAt: generatedAt || new Date().toISOString(),
+  };
+}
+
+function chunkToStoredPoint(chunk) {
+  return {
+    id: chunk.id,
+    content: chunk.content,
+    moduleName: chunk.moduleName,
+    sourceFile: chunk.sourceFile,
+    status: chunk.status || 'PROCESSED',
+    createdAt: chunk.createdAt,
+  };
+}
+
+function overviewFromChunks(chunks, baseOverview) {
+  const moduleOrder = [];
+  const moduleMap = new Map();
+
+  chunks.forEach((chunk) => {
+    const key = chunk.moduleName || '默认模块';
+    if (!moduleMap.has(key)) {
+      moduleMap.set(key, {
+        name: key,
+        description: baseOverview?.modules?.find((m) => m.name === key)?.description || '',
+        knowledgePoints: [],
+      });
+      moduleOrder.push(key);
+    }
+    moduleMap.get(key).knowledgePoints.push(chunkToStoredPoint({ ...chunk, moduleName: key }));
+  });
+
+  return {
+    ...baseOverview,
+    modules: moduleOrder.map((key) => moduleMap.get(key)),
+  };
+}
+
+export function flattenOverviewToChunks(overview) {
+  const sourceDocuments = overview?.sourceDocuments || [];
+  const generatedAt = overview?.generatedAt;
+  const chunks = [];
+  let normalized = false;
+
+  (overview?.modules || []).forEach((mod, modIdx) => {
+    (mod.knowledgePoints || []).forEach((point, pointIdx) => {
+      const chunk = toChunkObject(point, mod, modIdx, pointIdx, sourceDocuments, generatedAt);
+      if (typeof point === 'string' || !point?.id) normalized = true;
+      chunks.push(chunk);
+    });
+  });
+
+  return { chunks, normalized };
+}
+
+export async function updateOverviewContent(courseId, overviewData) {
+  const count = countKnowledgePoints(overviewData);
+  const item = await prisma.knowledgeBaseItem.findFirst({
+    where: { courseId, title: OVERVIEW_TITLE, status: 'COMPLETED' },
+    orderBy: { createdAt: 'desc' },
+  });
+  const payload = { ...overviewData };
+
+  if (item) {
+    await prisma.knowledgeBaseItem.update({
+      where: { id: item.id },
+      data: { content: JSON.stringify(payload), chunkCount: count },
+    });
+  } else {
+    await prisma.knowledgeBaseItem.create({
+      data: {
+        courseId,
+        title: OVERVIEW_TITLE,
+        content: JSON.stringify(payload),
+        chunkCount: count,
+        status: 'COMPLETED',
+      },
+    });
+  }
+}
+
+async function loadNormalizedChunks(courseId) {
+  const overview = await getCourseKnowledgeOverview(courseId);
+  if (!overview) return { overview: null, chunks: [] };
+
+  const { chunks, normalized } = flattenOverviewToChunks(overview);
+  if (normalized) {
+    const nextOverview = overviewFromChunks(chunks, overview);
+    await updateOverviewContent(courseId, nextOverview);
+    return { overview: nextOverview, chunks };
+  }
+  return { overview, chunks };
+}
+
+export async function getKnowledgeChunks(courseId, options = {}) {
+  const { keyword, sourceFile, page = 1, size = 20 } = options;
+  const { chunks } = await loadNormalizedChunks(courseId);
+  if (!chunks.length) {
+    return {
+      content: [],
+      totalElements: 0,
+      totalPages: 0,
+      page: Number(page),
+      size: Number(size),
+      sourceFiles: [],
+    };
+  }
+
+  let filtered = chunks;
+  if (keyword?.trim()) {
+    const kw = keyword.trim().toLowerCase();
+    filtered = filtered.filter(
+      (c) => c.content.toLowerCase().includes(kw)
+        || c.moduleName?.toLowerCase().includes(kw),
+    );
+  }
+  if (sourceFile && sourceFile !== 'all') {
+    filtered = filtered.filter((c) => c.sourceFile === sourceFile);
+  }
+
+  const skip = (Number(page) - 1) * Number(size);
+  const take = Number(size);
+  const sourceFiles = [...new Set(chunks.map((c) => c.sourceFile).filter(Boolean))];
+
+  return {
+    content: filtered.slice(skip, skip + take).map((c, i) => ({
+      ...c,
+      blockNumber: skip + i + 1,
+    })),
+    totalElements: filtered.length,
+    totalPages: Math.ceil(filtered.length / take) || 0,
+    page: Number(page),
+    size: take,
+    sourceFiles,
+  };
+}
+
+export async function getKnowledgeChunk(courseId, chunkId) {
+  const { chunks } = await loadNormalizedChunks(courseId);
+  const chunk = chunks.find((c) => c.id === chunkId);
+  if (!chunk) throw new Error('知识块不存在');
+  const index = chunks.findIndex((c) => c.id === chunkId);
+  return { ...chunk, blockNumber: index + 1 };
+}
+
+export async function createKnowledgeChunk(courseId, data) {
+  const { content, moduleName, sourceFile } = data;
+  if (!content?.trim()) throw new Error('知识块内容不能为空');
+
+  const { overview, chunks } = await loadNormalizedChunks(courseId);
+  const baseOverview = overview || {
+    modules: [],
+    sourceDocuments: [],
+    overview: '',
+    generatedAt: new Date().toISOString(),
+  };
+
+  const chunk = {
+    id: randomUUID(),
+    content: content.trim(),
+    moduleName: moduleName?.trim() || '自定义模块',
+    sourceFile: sourceFile?.trim() || baseOverview.sourceDocuments?.[0] || '手动添加',
+    status: 'PROCESSED',
+    createdAt: new Date().toISOString(),
+  };
+
+  const nextOverview = overviewFromChunks([...chunks, chunk], baseOverview);
+  await updateOverviewContent(courseId, nextOverview);
+  return { ...chunk, blockNumber: chunks.length + 1 };
+}
+
+export async function updateKnowledgeChunk(courseId, chunkId, data) {
+  const { chunks, overview } = await loadNormalizedChunks(courseId);
+  if (!overview) throw new Error('知识库不存在');
+
+  const index = chunks.findIndex((c) => c.id === chunkId);
+  if (index < 0) throw new Error('知识块不存在');
+
+  const current = chunks[index];
+  const updated = {
+    ...current,
+    content: data.content?.trim() ?? current.content,
+    moduleName: data.moduleName?.trim() ?? current.moduleName,
+    sourceFile: data.sourceFile?.trim() ?? current.sourceFile,
+    status: data.status ?? current.status,
+  };
+
+  const nextChunks = [...chunks];
+  nextChunks[index] = updated;
+  const nextOverview = overviewFromChunks(nextChunks, overview);
+  await updateOverviewContent(courseId, nextOverview);
+  return { ...updated, blockNumber: index + 1 };
+}
+
+export async function deleteKnowledgeChunk(courseId, chunkId) {
+  const { chunks, overview } = await loadNormalizedChunks(courseId);
+  if (!overview) throw new Error('知识库不存在');
+
+  const nextChunks = chunks.filter((c) => c.id !== chunkId);
+  if (nextChunks.length === chunks.length) throw new Error('知识块不存在');
+
+  const nextOverview = overviewFromChunks(nextChunks, overview);
+  await updateOverviewContent(courseId, nextOverview);
+  return { deleted: true };
+}
+
 export async function getDocumentProcessStatus(courseId) {
   const kbStatus = await getKnowledgeBaseStatus(courseId);
   if (kbStatus.isBuilding) return 'PROCESSING';
@@ -237,13 +474,14 @@ export function searchKnowledgePoints(overview, keyword) {
       || mod.description?.toLowerCase().includes(kw);
 
     (mod.knowledgePoints || []).forEach((point, pointIdx) => {
-      const pointMatch = !kw || point.toLowerCase().includes(kw);
+      const text = getPointText(point);
+      const pointMatch = !kw || text.toLowerCase().includes(kw);
       if (moduleMatch || pointMatch) {
         results.push({
-          id: `${modIdx}-${pointIdx}`,
+          id: typeof point === 'object' && point?.id ? point.id : `${modIdx}-${pointIdx}`,
           moduleName: mod.name,
           moduleDescription: mod.description,
-          knowledgePoint: point,
+          knowledgePoint: text,
         });
       }
     });

@@ -45,10 +45,25 @@ router.get('/:id', async (req, res) => {
 });
 
 router.post('/', authMiddleware, async (req, res) => {
-  const { name, subject, description, teacherId } = req.body;
+  const {
+    name, subject, description, teacherId,
+    semester, scheduleTime, location, credits, creditHours, objectives, maxCapacity,
+  } = req.body;
   if (!name) return res.status(400).json({ code: 400, message: '课程名称不能为空' });
   const course = await prisma.course.create({
-    data: { name, subject, description, teacherId: teacherId || req.user.id }
+    data: {
+      name,
+      subject: subject || null,
+      description,
+      semester: semester || null,
+      scheduleTime: scheduleTime || null,
+      location: location || null,
+      credits: credits != null ? Number(credits) : null,
+      creditHours: creditHours != null ? Number(creditHours) : null,
+      objectives: objectives ? JSON.stringify(objectives) : null,
+      maxCapacity: maxCapacity != null ? Number(maxCapacity) : null,
+      teacherId: teacherId || req.user.id,
+    },
   });
   res.status(201).json({ code: 201, message: 'success', data: { courseId: course.id, ...course } });
 });
@@ -58,12 +73,19 @@ router.put('/:id', authMiddleware, async (req, res) => {
   const existing = await getOwnedCourse(res, courseId, req.user);
   if (!existing) return;
 
-  const { name, subject, description, status } = req.body;
+  const { name, subject, description, status, semester, scheduleTime, location, credits, creditHours, objectives, maxCapacity } = req.body;
   const data = {};
   if (name !== undefined) data.name = String(name).trim();
-  if (subject !== undefined) data.subject = String(subject).trim();
+  if (subject !== undefined) data.subject = subject ? String(subject).trim() : null;
   if (description !== undefined) data.description = description;
   if (status !== undefined) data.status = status;
+  if (semester !== undefined) data.semester = semester;
+  if (scheduleTime !== undefined) data.scheduleTime = scheduleTime || null;
+  if (location !== undefined) data.location = location || null;
+  if (credits !== undefined) data.credits = credits != null ? Number(credits) : null;
+  if (creditHours !== undefined) data.creditHours = creditHours != null ? Number(creditHours) : null;
+  if (objectives !== undefined) data.objectives = objectives ? JSON.stringify(objectives) : null;
+  if (maxCapacity !== undefined) data.maxCapacity = maxCapacity != null ? Number(maxCapacity) : null;
 
   if (data.name === '') {
     return res.status(400).json({ code: 400, message: '课程名称不能为空' });

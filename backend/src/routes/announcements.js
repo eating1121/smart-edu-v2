@@ -4,13 +4,45 @@ import { authMiddleware } from '../middleware/auth.js';
 
 const router = Router();
 
+function resolvePublishedAt(publishedAt, createdAt) {
+  if (publishedAt) return new Date(publishedAt);
+  return createdAt ? new Date(createdAt) : new Date();
+}
+
+function formatAnnouncement(ann) {
+  return {
+    ...ann,
+    publishedAt: ann.publishedAt || ann.createdAt,
+  };
+}
+
+const listOrder = [
+  { isPinned: 'desc' },
+  { publishedAt: 'desc' },
+  { createdAt: 'desc' },
+];
+
 // GET /api/v1/announcements
 router.get('/', async (req, res) => {
   try {
+    const { visibleOnly } = req.query;
+    const now = new Date();
     const announcements = await prisma.announcement.findMany({
-      orderBy: { createdAt: 'desc' }
+      where: visibleOnly === 'true'
+        ? {
+          OR: [
+            { publishedAt: { lte: now } },
+            { publishedAt: null, createdAt: { lte: now } },
+          ],
+        }
+        : undefined,
+      orderBy: listOrder,
     });
-    res.json({ code: 200, message: 'success', data: announcements });
+    res.json({
+      code: 200,
+      message: 'success',
+      data: announcements.map(formatAnnouncement),
+    });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });
   }
@@ -21,9 +53,13 @@ router.get('/course/:courseId', async (req, res) => {
   try {
     const announcements = await prisma.announcement.findMany({
       where: { courseId: Number(req.params.courseId) },
-      orderBy: { createdAt: 'desc' }
+      orderBy: listOrder,
     });
-    res.json({ code: 200, message: 'success', data: announcements });
+    res.json({
+      code: 200,
+      message: 'success',
+      data: announcements.map(formatAnnouncement),
+    });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });
   }
@@ -32,11 +68,15 @@ router.get('/course/:courseId', async (req, res) => {
 // POST /api/v1/announcements
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { courseId, title, content, scope } = req.body;
+    const {
+      courseId, title, content, scope, publishedAt, isPinned, pinned,
+    } = req.body;
 
     if (!title || !content) {
       return res.status(400).json({ code: 400, message: '标题和内容不能为空' });
     }
+
+    const publishTime = publishedAt ? new Date(publishedAt) : new Date();
 
     const ann = await prisma.announcement.create({
       data: {
@@ -44,11 +84,13 @@ router.post('/', authMiddleware, async (req, res) => {
         title,
         content,
         scope: scope || 'ALL',
-        createdBy: req.user.id
-      }
+        isPinned: isPinned ?? pinned ?? false,
+        publishedAt: publishTime,
+        createdBy: req.user.id,
+      },
     });
 
-    res.status(201).json({ code: 201, message: 'success', data: ann });
+    res.status(201).json({ code: 201, message: 'success', data: formatAnnouncement(ann) });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });
   }
@@ -64,18 +106,24 @@ router.put('/:id', authMiddleware, async (req, res) => {
       return res.status(404).json({ code: 404, message: '公告不存在' });
     }
 
-    const { courseId, title, content, scope } = req.body;
+    const {
+      courseId, title, content, scope, publishedAt, isPinned, pinned,
+    } = req.body;
+
     const updated = await prisma.announcement.update({
       where: { id },
       data: {
         ...(courseId !== undefined && { courseId: courseId ? Number(courseId) : null }),
         ...(title !== undefined && { title }),
         ...(content !== undefined && { content }),
-        ...(scope !== undefined && { scope })
-      }
+        ...(scope !== undefined && { scope }),
+        ...(publishedAt !== undefined && { publishedAt: publishedAt ? new Date(publishedAt) : null }),
+        ...(isPinned !== undefined && { isPinned }),
+        ...(pinned !== undefined && { isPinned: pinned }),
+      },
     });
 
-    res.json({ code: 200, message: 'success', data: updated });
+    res.json({ code: 200, message: 'success', data: formatAnnouncement(updated) });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });
   }
@@ -91,7 +139,6 @@ router.delete('/:id', authMiddleware, async (req, res) => {
       return res.status(404).json({ code: 404, message: '公告不存在' });
     }
 
-    // Delete associated read records first, then the announcement
     await prisma.announcementRead.deleteMany({ where: { announcementId: id } });
     await prisma.announcement.delete({ where: { id } });
 
@@ -112,13 +159,12 @@ router.post('/:id/read', authMiddleware, async (req, res) => {
       return res.status(404).json({ code: 404, message: '公告不存在' });
     }
 
-    // Upsert: create read record if not exists
     const readRecord = await prisma.announcementRead.upsert({
       where: {
-        announcementId_userId: { announcementId, userId }
+        announcementId_userId: { announcementId, userId },
       },
       update: { readAt: new Date() },
-      create: { announcementId, userId }
+      create: { announcementId, userId },
     });
 
     res.json({ code: 200, message: 'success', data: readRecord });

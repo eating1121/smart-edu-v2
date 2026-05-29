@@ -1,0 +1,237 @@
+.teacher-dashboard {
+  margin: -24px;
+  padding: 24px;
+  min-height: calc(100vh - 64px);
+  background: linear-gradient(180deg, #eef2fb 0%, #f5f7fc 100%);
+}
+
+.teacher-dashboard .dashboard-page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.teacher-dashboard .dashboard-page-title {
+  margin: 0;
+  font-size: 26px;
+  font-weight: 700;
+  color: #1d39c4;
+}
+
+.teacher-dashboard .stat-card {
+  background: #fff;
+  border-radius: 12px;
+  padding: 20px 22px;
+  box-shadow: 0 2px 12px rgba(29, 57, 196, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+  height: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.teacher-dashboard .stat-card .stat-value {
+  font-size: 32px;
+  font-weight: 700;
+  color: #1a1a2e;
+  line-height: 1.2;
+}
+
+.teacher-dashboard .stat-card .stat-label {
+  font-size: 14px;
+  color: #8c8c8c;
+  margin-bottom: 6px;
+}
+
+.teacher-dashboard .stat-card .stat-icon-wrap {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+}
+
+.teacher-dashboard .panel-card {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(29, 57, 196, 0.06);
+  border: none;
+  margin-bottom: 20px;
+}
+
+.teacher-dashboard .panel-card .ant-card-head {
+  border-bottom: 1px solid #f0f0f0;
+  padding: 14px 20px;
+  min-height: auto;
+}
+
+.teacher-dashboard .panel-card .ant-card-head-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #262626;
+}
+
+.teacher-dashboard .panel-card .ant-card-body {
+  padding: 16px 20px 20px;
+}
+
+.teacher-dashboard .panel-title-icon {
+  color: #1677ff;
+  margin-right: 8px;
+}
+
+.teacher-dashboard .view-all-btn {
+  background: linear-gradient(90deg, #597ef7 0%, #9254de 100%);
+  border: none;
+  border-radius: 20px;
+  color: #fff;
+  font-size: 13px;
+  height: 32px;
+  padding: 0 16px;
+}
+
+.teacher-dashboard .view-all-btn:hover {
+  color: #fff !important;
+  opacity: 0.9;
+}
+
+.teacher-dashboard .course-code-tag {
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  color: #1677ff;
+  border-radius: 12px;
+  font-size: 12px;
+  padding: 2px 10px;
+}
+
+.teacher-dashboard .course-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  font-size: 14px;
+}
+
+.teacher-dashboard .action-btn-edit {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fff7e6;
+  border: 1px solid #ffd591;
+  color: #fa8c16;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.teacher-dashboard .action-btn-delete {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: #fff1f0;
+  border: 1px solid #ffa39e;
+  color: #ff4d4f;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-left: 8px;
+}
+
+.teacher-dashboard .mastery-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 16px;
+  font-size: 13px;
+  color: #595959;
+}
+
+.teacher-dashboard .mastery-legend .dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  display: inline-block;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+
+.teacher-dashboard .mastery-empty {
+  text-align: center;
+  padding: 48px 24px 32px;
+}
+
+.teacher-dashboard .mastery-empty .empty-icon {
+  font-size: 64px;
+  color: #d9d9d9;
+  margin-bottom: 16px;
+}
+
+.teacher-dashboard .notification-item {
+  padding: 14px 0;
+  border-bottom: 1px solid #f5f5f5;
+}
+
+.teacher-dashboard .notification-item:last-child {
+  border-bottom: none;
+}
+
+.teacher-dashboard .notification-title {
+  font-weight: 500;
+  color: #262626;
+  margin-bottom: 8px;
+}
+
+.teacher-dashboard .notification-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+
+.teacher-dashboard .todo-empty {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.teacher-dashboard .todo-empty .empty-icon {
+  font-size: 56px;
+  color: #d9d9d9;
+  margin-bottom: 12px;
+}
+
+.teacher-dashboard .mark-all-btn {
+  background: #e6f4ff;
+  border: 1px solid #91caff;
+  color: #1677ff;
+  border-radius: 16px;
+  font-size: 13px;
+}
+
+.teacher-dashboard .courses-table .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+  color: #595959;
+}
+
+.teacher-dashboard .progress-track {
+  flex: 1;
+  height: 6px;
+  background: #f0f0f0;
+  border-radius: 3px;
+  overflow: hidden;
+  max-width: 120px;
+}
+
+.teacher-dashboard .progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #597ef7, #9254de);
+  border-radius: 3px;
+}

@@ -33,6 +33,13 @@ model Course {
   subject     String?
   teacherId   Int
   description String?
+  semester    String?
+  scheduleTime String?
+  location    String?
+  credits     Int?
+  creditHours Int?
+  objectives  String?
+  maxCapacity Int?
   status      String   @default("ACTIVE")
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
@@ -148,15 +155,16 @@ model Document {
 }
 
 model Announcement {
-  id        Int      @id @default(autoincrement())
-  courseId  Int?
-  title     String
-  content   String
-  scope     String   @default("ALL")
-  isPinned  Boolean  @default(false)
-  createdBy Int
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id          Int       @id @default(autoincrement())
+  courseId    Int?
+  title       String
+  content     String
+  scope       String    @default("ALL")
+  isPinned    Boolean   @default(false)
+  createdBy   Int
+  publishedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 
   course      Course?           @relation(fields: [courseId], references: [id])
   readRecords AnnouncementRead[]

@@ -52,6 +52,33 @@ const knowledgeApi = {
   getKnowledgeGraph(courseId) {
     return client.get(`/courses/${courseId}/knowledge-base/graph`);
   },
+
+  /**
+   * GET /api/v1/knowledge/courses/{courseId}/knowledge-points
+   */
+  searchKnowledgePoints(courseId, params = {}) {
+    return client.get(`/knowledge/courses/${courseId}/knowledge-points`, { params });
+  },
+
+  getKnowledgeChunks(courseId, params = {}) {
+    return client.get(`/knowledge/courses/${courseId}/chunks`, { params });
+  },
+
+  getKnowledgeChunk(courseId, chunkId) {
+    return client.get(`/knowledge/courses/${courseId}/chunks/${chunkId}`);
+  },
+
+  createKnowledgeChunk(courseId, data) {
+    return client.post(`/knowledge/courses/${courseId}/chunks`, data);
+  },
+
+  updateKnowledgeChunk(courseId, chunkId, data) {
+    return client.put(`/knowledge/courses/${courseId}/chunks/${chunkId}`, data);
+  },
+
+  deleteKnowledgeChunk(courseId, chunkId) {
+    return client.delete(`/knowledge/courses/${courseId}/chunks/${chunkId}`);
+  },
 };
 
 export default knowledgeApi;

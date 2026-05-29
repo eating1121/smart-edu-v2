@@ -14,7 +14,7 @@ export default function AppLayout() {
     <Layout style={{ minHeight: '100vh' }}>
       <Sidebar collapsed={collapsed} onCollapse={setCollapsed} />
       <Layout style={{
-        marginLeft: collapsed ? 80 : 220,
+        marginLeft: collapsed ? 80 : 240,
         transition: 'margin-left 0.2s',
       }}>
         <AppHeader collapsed={collapsed} onToggle={() => setCollapsed(!collapsed)} />

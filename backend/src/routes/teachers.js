@@ -134,13 +134,23 @@ router.get('/students', async (req, res) => {
     const enrollments = await prisma.enrollment.findMany({
       where: { courseId: Number(courseId), status: 'ACTIVE' },
       include: { student: { select: { id: true, name: true, username: true, email: true } } },
-      orderBy: { createdAt: 'desc' }
+      orderBy: { createdAt: 'desc' },
     });
 
     res.json({
       code: 200,
       message: 'success',
-      data: enrollments.map(e => e.student)
+      data: enrollments.map((e) => ({
+        id: e.student.id,
+        name: e.student.name,
+        username: e.student.username,
+        email: e.student.email,
+        studentNo: e.student.username,
+        joinedAt: e.createdAt,
+        className: '未设置',
+        major: '未设置',
+        grade: '未设置',
+      })),
     });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });

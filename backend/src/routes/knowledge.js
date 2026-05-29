@@ -15,6 +15,11 @@ import {
   getDocumentProcessStatus,
   getCourseKnowledgeOverview,
   searchKnowledgePoints,
+  getKnowledgeChunks,
+  getKnowledgeChunk,
+  createKnowledgeChunk,
+  updateKnowledgeChunk,
+  deleteKnowledgeChunk,
 } from '../services/knowledgeBuildService.js';
 
 const router = Router();
@@ -222,6 +227,70 @@ router.get('/courses/:courseId/knowledge-points', authMiddleware, async (req, re
       size: take,
     },
   });
+});
+
+router.get('/courses/:courseId/chunks', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  const course = await canViewCourseKnowledge(res, courseId, req.user);
+  if (!course) return;
+
+  const { keyword, sourceFile, page = 1, size = 20 } = req.query;
+  const data = await getKnowledgeChunks(courseId, { keyword, sourceFile, page, size });
+  res.json({ code: 200, message: 'success', data });
+});
+
+router.get('/courses/:courseId/chunks/:chunkId', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  const course = await canViewCourseKnowledge(res, courseId, req.user);
+  if (!course) return;
+
+  try {
+    const chunk = await getKnowledgeChunk(courseId, req.params.chunkId);
+    res.json({ code: 200, message: 'success', data: chunk });
+  } catch (err) {
+    res.status(404).json({ code: 404, message: err.message || '知识块不存在' });
+  }
+});
+
+router.post('/courses/:courseId/chunks', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  const course = await getOwnedCourse(res, courseId, req.user);
+  if (!course) return;
+
+  try {
+    const chunk = await createKnowledgeChunk(courseId, req.body);
+    res.status(201).json({ code: 201, message: 'success', data: chunk });
+  } catch (err) {
+    res.status(400).json({ code: 400, message: err.message || '创建失败' });
+  }
+});
+
+router.put('/courses/:courseId/chunks/:chunkId', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  const course = await getOwnedCourse(res, courseId, req.user);
+  if (!course) return;
+
+  try {
+    const chunk = await updateKnowledgeChunk(courseId, req.params.chunkId, req.body);
+    res.json({ code: 200, message: 'success', data: chunk });
+  } catch (err) {
+    const status = err.message === '知识块不存在' ? 404 : 400;
+    res.status(status).json({ code: status, message: err.message || '更新失败' });
+  }
+});
+
+router.delete('/courses/:courseId/chunks/:chunkId', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.courseId);
+  const course = await getOwnedCourse(res, courseId, req.user);
+  if (!course) return;
+
+  try {
+    await deleteKnowledgeChunk(courseId, req.params.chunkId);
+    res.json({ code: 200, message: 'success' });
+  } catch (err) {
+    const status = err.message === '知识块不存在' ? 404 : 400;
+    res.status(status).json({ code: status, message: err.message || '删除失败' });
+  }
 });
 
 export default router;

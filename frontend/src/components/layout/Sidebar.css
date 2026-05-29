@@ -1,0 +1,55 @@
+.teacher-sidebar {
+  background: #2d2d44 !important;
+}
+
+.teacher-sidebar .ant-layout-sider-trigger {
+  background: #252538;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.teacher-sidebar .sidebar-brand {
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 20px 24px 8px;
+  letter-spacing: 0.5px;
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark {
+  background: transparent;
+  border-inline-end: none;
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-submenu-title,
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-item {
+  margin: 2px 10px;
+  width: calc(100% - 20px);
+  border-radius: 8px;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-item-selected {
+  background: linear-gradient(90deg, #4facfe 0%, #a78bfa 100%) !important;
+  color: #fff !important;
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-item-selected .ant-menu-item-icon,
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-item-selected .anticon {
+  color: #fff !important;
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-sub {
+  background: rgba(0, 0, 0, 0.15) !important;
+}
+
+.teacher-sidebar .teacher-menu.ant-menu-dark .ant-menu-submenu-selected > .ant-menu-submenu-title {
+  color: #fff;
+}
+
+.teacher-sidebar .teacher-menu .menu-new-chat {
+  margin-top: 4px;
+}
+
+.teacher-sidebar .teacher-menu .menu-new-chat.ant-menu-item-selected {
+  background: linear-gradient(90deg, #1677ff 0%, #9254de 100%) !important;
+}

@@ -1,44 +1,146 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
-  Card, Table, Button, Space, message, Tag, Typography,
-  Popconfirm, Modal, Form, Input,
+  Button, Space, message,
+  Popconfirm, Input, Row, Col, Select, Pagination, Spin,
 } from 'antd';
 import {
-  PlusOutlined, BookOutlined, EditOutlined, DeleteOutlined,
-  ReloadOutlined,
+  PlusOutlined, EditOutlined, DeleteOutlined,
+  ReloadOutlined, UnorderedListOutlined, TeamOutlined,
+  BarChartOutlined, ReadOutlined, SearchOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import PageHeader from '../../components/common/PageHeader';
 import EmptyState from '../../components/common/EmptyState';
-import Loading from '../../components/common/Loading';
+import CreateCourseModal from '../../components/course/CreateCourseModal';
+import StudentManagementModal from '../../components/course/StudentManagementModal';
 import courseApi from '../../api/courseApi';
-import { formatDate } from '../../utils/date';
+import './TeacherCourses.css';
 
-const { Text } = Typography;
-const { TextArea } = Input;
-
+const { Option } = Select;
 
 const STATUS_MAP = {
-  ACTIVE: { color: 'green', text: '进行中' },
-  PENDING: { color: 'orange', text: '待开始' },
-  FINISHED: { color: 'default', text: '已结束' },
-  ARCHIVED: { color: 'default', text: '已归档' },
+  ACTIVE: { className: '', text: '进行中' },
+  PENDING: { className: 'pending', text: '待开始' },
+  FINISHED: { className: 'finished', text: '已结束' },
+  ARCHIVED: { className: 'finished', text: '已归档' },
 };
+
+const SORT_OPTIONS = [
+  { value: 'newest', label: '最新创建' },
+  { value: 'name', label: '课程名称' },
+  { value: 'students', label: '学生数量' },
+];
+
+function guessSemester(createdAt) {
+  if (!createdAt) return '未设置';
+  const d = new Date(createdAt);
+  const month = d.getMonth() + 1;
+  const season = month >= 2 && month <= 7 ? '春' : '秋';
+  return `${d.getFullYear()}${season}`;
+}
+
+function CourseCard({ course, onEdit, onDelete, onStudents, onAnalysis, onExam }) {
+  const status = STATUS_MAP[course.status] || { className: '', text: course.status || '未知' };
+
+  return (
+    <div className="course-card">
+      <div className="course-card-body">
+        <div className="course-card-header">
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h3 className="course-name" onClick={onEdit}>{course.name}</h3>
+          </div>
+          <span className={`status-badge ${status.className}`}>
+            <span className="status-dot" />
+            {status.text}
+          </span>
+        </div>
+
+        <div className="course-desc-box">
+          {course.description || '暂无课程描述'}
+        </div>
+
+        <div className="course-stats">
+          <div>
+            <div className="stat-value">{course.studentCount ?? 0}</div>
+            <div className="stat-label">学生</div>
+          </div>
+          <div>
+            <div className="stat-value">{course.credits ?? '—'}</div>
+            <div className="stat-label">学分</div>
+          </div>
+          <div>
+            <div className="stat-value">{course.creditHours ?? '—'}</div>
+            <div className="stat-label">学时</div>
+          </div>
+        </div>
+
+        <div className="course-meta">
+          <span className="meta-label">学期</span>
+          <span>{course.semester || guessSemester(course.createdAt)}</span>
+        </div>
+        <div className="course-meta">
+          <span className="meta-label">时间</span>
+          <span>{course.scheduleTime || '未设置'}</span>
+        </div>
+        <div className="course-meta">
+          <span className="meta-label">地点</span>
+          <span>{course.location || '未设置'}</span>
+        </div>
+
+        <div style={{ textAlign: 'right', marginTop: 4 }}>
+          <Popconfirm
+            title="确定归档该课程？"
+            description="归档后课程将不再显示在列表中"
+            onConfirm={onDelete}
+          >
+            <Button type="link" className="delete-btn" icon={<DeleteOutlined />} size="small">
+              归档
+            </Button>
+          </Popconfirm>
+        </div>
+      </div>
+
+      <div className="course-actions">
+        <button type="button" className="course-action-btn students" onClick={onStudents}>
+          <TeamOutlined style={{ fontSize: 16 }} />
+          学生
+        </button>
+        <button type="button" className="course-action-btn edit" onClick={onEdit}>
+          <EditOutlined style={{ fontSize: 16 }} />
+          编辑
+        </button>
+        <button type="button" className="course-action-btn analysis" onClick={onAnalysis}>
+          <BarChartOutlined style={{ fontSize: 16 }} />
+          分析
+        </button>
+        <button type="button" className="course-action-btn exam" onClick={onExam}>
+          <ReadOutlined style={{ fontSize: 16 }} />
+          考试
+        </button>
+      </div>
+    </div>
+  );
+}
 
 export default function TeacherCourses() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [courses, setCourses] = useState([]);
-  const [pagination, setPagination] = useState({ page: 1, size: 20, total: 0 });
+  const [pagination, setPagination] = useState({ page: 1, size: 12, total: 0 });
   const [keyword, setKeyword] = useState('');
+  const [searchInput, setSearchInput] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [createLoading, setCreateLoading] = useState(false);
-  const [form] = Form.useForm();
+  const [studentMgmtCourse, setStudentMgmtCourse] = useState(null);
 
   const fetchCourses = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await courseApi.getMyCourses({ page: pagination.page, size: pagination.size, keyword });
+      const res = await courseApi.getMyCourses({
+        page: pagination.page,
+        size: pagination.size,
+        keyword,
+      });
       const data = res?.data;
       if (data) {
         setCourses(Array.isArray(data.content) ? data.content : Array.isArray(data) ? data : []);
@@ -56,33 +158,13 @@ export default function TeacherCourses() {
     }
   }, [pagination.page, pagination.size, keyword]);
 
-  const handleSearch = () => {
-    setPagination((prev) => ({ ...prev, page: 1 }));
-  };
-
-  const handleReset = () => {
-    setKeyword('');
-    setPagination((prev) => ({ ...prev, page: 1 }));
-  };
-
   useEffect(() => {
     fetchCourses();
   }, [fetchCourses]);
 
-  const handleCreate = async (values) => {
-    setCreateLoading(true);
-    try {
-      await courseApi.createCourse(values);
-      message.success('课程创建成功');
-      setCreateModalOpen(false);
-      form.resetFields();
-      setPagination((prev) => ({ ...prev, page: 1 }));
-      fetchCourses();
-    } catch (err) {
-      message.error(err.message || '创建课程失败');
-    } finally {
-      setCreateLoading(false);
-    }
+  const handleSearch = () => {
+    setKeyword(searchInput.trim());
+    setPagination((prev) => ({ ...prev, page: 1 }));
   };
 
   const handleDelete = async (courseId) => {
@@ -95,185 +177,137 @@ export default function TeacherCourses() {
     }
   };
 
-  const columns = [
-    {
-      title: '课程名称',
-      dataIndex: 'name',
-      key: 'name',
-      render: (text, record) => (
-        <a onClick={() => navigate(`/teacher/courses/${record.id}`)}>
-          <Space>
-            <BookOutlined />
-            {text}
-          </Space>
-        </a>
-      ),
-    },
-    {
-      title: '学科',
-      dataIndex: 'subject',
-      key: 'subject',
-      width: 100,
-      render: (val) => val || '-',
-    },
-    {
-      title: '学生数',
-      dataIndex: 'studentCount',
-      key: 'studentCount',
-      width: 80,
-    },
-    {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      width: 90,
-      render: (val) => {
-        const info = STATUS_MAP[val] || { color: 'default', text: val || '未知' };
-        return <Tag color={info.color}>{info.text}</Tag>;
-      },
-    },
-    {
-      title: '创建时间',
-      dataIndex: 'createdAt',
-      key: 'createdAt',
-      width: 160,
-      render: (val) => <Text type="secondary">{formatDate(val)}</Text>,
-    },
-    {
-      title: '操作',
-      key: 'action',
-      width: 120,
-      render: (_, record) => (
-        <Space>
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            onClick={() => navigate(`/teacher/courses/${record.id}/edit`)}
-          >
-            编辑
-          </Button>
-          <Popconfirm
-            title="确定归档该课程？"
-            description="归档后课程将不再显示在列表中，相关数据会保留"
-            onConfirm={() => handleDelete(record.id)}
-          >
-            <Button type="text" size="small" danger icon={<DeleteOutlined />}>
-              删除
-            </Button>
-          </Popconfirm>
-        </Space>
-      ),
-    },
-  ];
+  const displayedCourses = useMemo(() => {
+    let list = [...courses];
+    if (statusFilter !== 'all') {
+      list = list.filter((c) => c.status === statusFilter);
+    }
+    if (sortBy === 'name') {
+      list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    } else if (sortBy === 'students') {
+      list.sort((a, b) => (b.studentCount || 0) - (a.studentCount || 0));
+    }
+    return list;
+  }, [courses, sortBy, statusFilter]);
 
   return (
-    <div>
-      <PageHeader
-        title="课程管理"
-        subtitle="管理您所教授的课程"
-        extra={
-          <Space>
-            <Button icon={<ReloadOutlined />} onClick={fetchCourses}>
-              刷新
-            </Button>
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => setCreateModalOpen(true)}
-            >
-              创建课程
-            </Button>
-          </Space>
-        }
-      />
-
-      <Card>
-        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
-          <Input
-            placeholder="搜索课程名称..."
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            onPressEnter={handleSearch}
-            style={{ width: 250 }}
-            suffix={
-              keyword ? (
-                <Button type="text" onClick={handleReset}>
-                  清除
-                </Button>
-              ) : null
-            }
-          />
-          <Button onClick={handleSearch} icon={<ReloadOutlined />}>
-            搜索
+    <div className="teacher-courses-page">
+      <div className="page-header">
+        <h1 className="page-title">我的课程</h1>
+        <Space>
+          <Button
+            className="btn-refresh"
+            icon={<ReloadOutlined />}
+            onClick={fetchCourses}
+            loading={loading}
+          >
+            刷新列表
           </Button>
+          <Button
+            className="btn-create"
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setCreateModalOpen(true)}
+          >
+            新建课程
+          </Button>
+        </Space>
+      </div>
+
+      <div className="toolbar-card">
+        <div className="toolbar-title">
+          <UnorderedListOutlined style={{ color: '#1677ff' }} />
+          课程列表
         </div>
-        {courses.length === 0 && !loading ? (
+        <Space wrap>
+          <Input
+            placeholder="搜索课程..."
+            prefix={<SearchOutlined style={{ color: '#bfbfbf' }} />}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            onPressEnter={handleSearch}
+            style={{ width: 220, borderRadius: 8 }}
+            allowClear
+            onClear={() => {
+              setSearchInput('');
+              setKeyword('');
+              setPagination((prev) => ({ ...prev, page: 1 }));
+            }}
+          />
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: 120 }}
+          >
+            <Option value="all">全部状态</Option>
+            <Option value="ACTIVE">进行中</Option>
+            <Option value="PENDING">待开始</Option>
+            <Option value="FINISHED">已结束</Option>
+          </Select>
+          <Select
+            value={sortBy}
+            onChange={setSortBy}
+            style={{ width: 120 }}
+          >
+            {SORT_OPTIONS.map((o) => (
+              <Option key={o.value} value={o.value}>{o.label}</Option>
+            ))}
+          </Select>
+        </Space>
+      </div>
+
+      <Spin spinning={loading}>
+        {displayedCourses.length === 0 && !loading ? (
           <EmptyState
-            description="暂无课程，点击上方按钮创建"
-            actionText="创建课程"
+            description="暂无课程，点击新建课程开始创建"
+            actionText="新建课程"
             onAction={() => setCreateModalOpen(true)}
           />
         ) : (
-          <Table
-            dataSource={courses}
-            columns={columns}
-            rowKey="id"
-            loading={loading}
-            pagination={{
-              current: pagination.page,
-              pageSize: pagination.size,
-              total: pagination.total,
-              showSizeChanger: true,
-              showTotal: (total) => `共 ${total} 门课程`,
-              onChange: (page, size) => setPagination((prev) => ({ ...prev, page, size })),
-            }}
-          />
-        )}
-      </Card>
+          <>
+            <Row gutter={[16, 16]}>
+              {displayedCourses.map((course) => (
+                <Col xs={24} sm={12} lg={8} xl={6} key={course.id}>
+                  <CourseCard
+                    course={course}
+                    onEdit={() => navigate(`/teacher/courses/${course.id}/edit`)}
+                    onDelete={() => handleDelete(course.id)}
+                    onStudents={() => setStudentMgmtCourse(course)}
+                    onAnalysis={() => navigate('/teacher/analytics', { state: { courseId: course.id } })}
+                    onExam={() => navigate('/teacher/exams')}
+                  />
+                </Col>
+              ))}
+            </Row>
 
-      {/* Create Course Modal */}
-      <Modal
-        title="创建课程"
+            {pagination.total > pagination.size && (
+              <div className="pagination-wrap">
+                <Pagination
+                  current={pagination.page}
+                  pageSize={pagination.size}
+                  total={pagination.total}
+                  showSizeChanger
+                  showTotal={(total) => `共 ${total} 门课程`}
+                  pageSizeOptions={[8, 12, 16, 24]}
+                  onChange={(page, size) => setPagination((prev) => ({ ...prev, page, size }))}
+                />
+              </div>
+            )}
+          </>
+        )}
+      </Spin>
+
+      <CreateCourseModal
         open={createModalOpen}
-        onCancel={() => {
-          setCreateModalOpen(false);
-          form.resetFields();
-        }}
-        onOk={() => form.submit()}
-        confirmLoading={createLoading}
-        destroyOnClose
-      >
-        <Form
-          form={form}
-          layout="vertical"
-          onFinish={handleCreate}
-          autoComplete="off"
-        >
-          <Form.Item
-            name="name"
-            label="课程名称"
-            rules={[{ required: true, message: '请输入课程名称' }]}
-          >
-            <Input placeholder="例如：高等数学（上）" maxLength={100} />
-          </Form.Item>
-          <Form.Item
-            name="subject"
-            label="学科"
-            rules={[{ required: true, message: '请输入学科' }]}
-          >
-            <Input placeholder="例如：数学、计算机" maxLength={50} />
-          </Form.Item>
-          <Form.Item name="description" label="课程描述">
-            <TextArea
-              placeholder="简要描述课程内容..."
-              rows={4}
-              maxLength={500}
-              showCount
-            />
-          </Form.Item>
-        </Form>
-      </Modal>
+        onClose={() => setCreateModalOpen(false)}
+        onSuccess={fetchCourses}
+      />
+
+      <StudentManagementModal
+        open={Boolean(studentMgmtCourse)}
+        course={studentMgmtCourse}
+        onClose={() => setStudentMgmtCourse(null)}
+      />
     </div>
   );
 }

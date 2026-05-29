@@ -1,50 +1,110 @@
-import React, { useState, useEffect } from 'react';
-import { Card, Table, Tag, List, Typography, Row, Col, Space, Spin } from 'antd';
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  Card, Table, Tag, Typography, Row, Col, Space, Button, Select,
+  Popconfirm, message,
+} from 'antd';
 import {
   TeamOutlined,
   FileTextOutlined,
-  CheckCircleOutlined,
+  BarChartOutlined,
   BookOutlined,
   BellOutlined,
   UnorderedListOutlined,
+  ReloadOutlined,
+  PlusOutlined,
+  ClockCircleOutlined,
+  EditOutlined,
+  DeleteOutlined,
+  PieChartOutlined,
+  ExportOutlined,
+  BulbOutlined,
+  CheckCircleOutlined,
+  EyeOutlined,
 } from '@ant-design/icons';
 import { useNavigate } from 'react-router-dom';
-import PageHeader from '../../components/common/PageHeader';
-import StatCard from '../../components/common/StatCard';
 import Loading from '../../components/common/Loading';
 import EmptyState from '../../components/common/EmptyState';
 import { GroupedBarChart } from '../../components/charts/BarChart';
 import courseApi from '../../api/courseApi';
+import announcementApi from '../../api/announcementApi';
 import { formatDate, fromNow } from '../../utils/date';
+import './Dashboard.css';
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
+const { Option } = Select;
+
+const COURSE_ICON_COLORS = [
+  { bg: '#e6f4ff', color: '#1677ff' },
+  { bg: '#f9f0ff', color: '#722ed1' },
+  { bg: '#f6ffed', color: '#52c41a' },
+  { bg: '#fff7e6', color: '#fa8c16' },
+];
+
+const TIME_RANGE_OPTIONS = [
+  { value: 'week', label: '本周' },
+  { value: 'month', label: '本月' },
+  { value: 'semester', label: '本学期' },
+];
 
 export default function TeacherDashboard() {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dashboardData, setDashboardData] = useState(null);
+  const [announcements, setAnnouncements] = useState([]);
+  const [selectedCourseId, setSelectedCourseId] = useState(null);
+  const [timeRange, setTimeRange] = useState('week');
 
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
-
-  async function fetchDashboard() {
+  const fetchDashboard = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       const res = await courseApi.getTeacherDashboard();
-      setDashboardData(res?.data || res);
+      const data = res?.data || res;
+      setDashboardData(data);
+
+      const courseList = data?.recentCourses || [];
+      if (courseList.length > 0) {
+        const courseId = courseList[0].id;
+        setSelectedCourseId((prev) => prev ?? courseId);
+        try {
+          const annRes = await announcementApi.getAnnouncements(courseId, { page: 1, size: 5 });
+          const annData = annRes?.data?.content || annRes?.data || annRes || [];
+          setAnnouncements(Array.isArray(annData) ? annData : []);
+        } catch {
+          setAnnouncements([]);
+        }
+      } else {
+        setAnnouncements([]);
+      }
     } catch (err) {
       setError(err.message || '获取仪表盘数据失败');
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  if (loading) return <Loading tip="加载仪表盘..." />;
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
 
-  if (error) {
+  const handleCourseChangeForMastery = (courseId) => {
+    setSelectedCourseId(courseId);
+  };
+
+  const handleDeleteCourse = async (courseId) => {
+    try {
+      await courseApi.deleteCourse(courseId);
+      message.success('课程已归档');
+      fetchDashboard();
+    } catch (err) {
+      message.error(err.message || '删除失败');
+    }
+  };
+
+  if (loading && !dashboardData) return <Loading tip="加载仪表盘..." />;
+
+  if (error && !dashboardData) {
     return (
       <EmptyState
         description={error}
@@ -54,43 +114,45 @@ export default function TeacherDashboard() {
     );
   }
 
-  const stats = dashboardData?.stats || {};
+  const stats = {
+    activeStudents: dashboardData?.activeStudentCount ?? dashboardData?.stats?.activeStudents ?? 0,
+    avgScore: dashboardData?.avgScore ?? dashboardData?.stats?.avgScore ?? 0,
+    pendingGrading: dashboardData?.pendingGradingCount ?? dashboardData?.stats?.pendingGrading ?? 0,
+    courseCount: dashboardData?.courseCount ?? dashboardData?.stats?.courseCount ?? 0,
+  };
+
   const courses = dashboardData?.recentCourses || [];
   const knowledgeMastery = dashboardData?.knowledgeMastery || [];
-  const announcements = dashboardData?.recentAnnouncements || [];
   const todos = dashboardData?.pendingTodos || [];
 
   const statCards = [
     {
-      title: '活跃学生',
-      value: stats.activeStudents ?? 0,
+      label: '活跃学生',
+      value: stats.activeStudents,
       icon: <TeamOutlined />,
-      color: '#1677ff',
-      trend: stats.studentTrend,
-      trendValue: '较上周',
+      iconBg: '#e6f4ff',
+      iconColor: '#1677ff',
     },
     {
-      title: '平均成绩',
-      value: stats.avgScore ?? 0,
-      suffix: '分',
-      icon: <CheckCircleOutlined />,
-      color: '#52c41a',
-      trend: stats.scoreTrend,
-      trendValue: '较上月',
+      label: '平均分',
+      value: stats.avgScore,
+      icon: <BarChartOutlined />,
+      iconBg: '#f9f0ff',
+      iconColor: '#722ed1',
     },
     {
-      title: '待批改',
-      value: stats.pendingGrading ?? 0,
+      label: '待批改试卷',
+      value: stats.pendingGrading,
       icon: <FileTextOutlined />,
-      color: '#faad14',
-      trend: stats.pendingTrend,
-      trendValue: '待处理',
+      iconBg: '#fff1f0',
+      iconColor: '#ff4d4f',
     },
     {
-      title: '课程数量',
-      value: stats.courseCount ?? 0,
+      label: '课程数',
+      value: stats.courseCount,
       icon: <BookOutlined />,
-      color: '#722ed1',
+      iconBg: '#e6f4ff',
+      iconColor: '#1677ff',
     },
   ];
 
@@ -99,51 +161,91 @@ export default function TeacherDashboard() {
       title: '课程名称',
       dataIndex: 'name',
       key: 'name',
-      render: (text, record) => (
-        <a onClick={() => navigate(`/teacher/courses/${record.id}`)}>{text}</a>
-      ),
+      render: (text, record, index) => {
+        const colorSet = COURSE_ICON_COLORS[index % COURSE_ICON_COLORS.length];
+        return (
+          <Space>
+            <span className="course-icon" style={{ background: colorSet.bg, color: colorSet.color }}>
+              <BookOutlined />
+            </span>
+            <a onClick={() => navigate(`/teacher/courses/${record.id}/edit`)}>{text}</a>
+          </Space>
+        );
+      },
     },
     {
-      title: '学生数',
+      title: '时间',
+      dataIndex: 'scheduleTime',
+      key: 'scheduleTime',
+      width: 140,
+      render: (val) => val || '未设置',
+    },
+    {
+      title: '地点',
+      dataIndex: 'location',
+      key: 'location',
+      width: 120,
+      render: (val) => val || '未设置',
+    },
+    {
+      title: '学生数量',
       dataIndex: 'studentCount',
       key: 'studentCount',
-      width: 90,
-    },
-    {
-      title: '进度',
-      dataIndex: 'progress',
-      key: 'progress',
       width: 100,
-      render: (val) => (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{
-            flex: 1, height: 6, background: '#f0f0f0', borderRadius: 3, overflow: 'hidden',
-          }}>
-            <div style={{
-              width: `${val || 0}%`, height: '100%', background: '#1677ff', borderRadius: 3,
-            }} />
-          </div>
-          <Text type="secondary" style={{ fontSize: 12 }}>{val || 0}%</Text>
-        </div>
-      ),
+      render: (val) => `${val ?? 0}人`,
     },
     {
-      title: '状态',
-      dataIndex: 'status',
-      key: 'status',
-      width: 80,
-      render: (val) => (
-        <Tag color={val === 'ACTIVE' ? 'green' : val === 'PENDING' ? 'orange' : 'default'}>
-          {val === 'ACTIVE' ? '进行中' : val === 'PENDING' ? '待开始' : '已结束'}
-        </Tag>
-      ),
-    },
-    {
-      title: '更新时间',
+      title: '最后更新',
       dataIndex: 'updatedAt',
       key: 'updatedAt',
-      width: 160,
-      render: (val) => <Text type="secondary">{formatDate(val)}</Text>,
+      width: 170,
+      render: (val, record) => (
+        <Text type="secondary">{formatDate(val || record.createdAt)}</Text>
+      ),
+    },
+    {
+      title: '完成率',
+      dataIndex: 'progress',
+      key: 'progress',
+      width: 140,
+      render: (val) => {
+        const pct = val || 0;
+        return (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="progress-track">
+              <div className="progress-fill" style={{ width: `${pct}%` }} />
+            </div>
+            <Text type="secondary" style={{ fontSize: 12 }}>{pct}%</Text>
+          </div>
+        );
+      },
+    },
+    {
+      title: '操作',
+      key: 'action',
+      width: 100,
+      render: (_, record) => (
+        <Space size={0}>
+          <span
+            className="action-btn-edit"
+            role="button"
+            tabIndex={0}
+            onClick={() => navigate(`/teacher/courses/${record.id}/edit`)}
+            onKeyDown={(e) => e.key === 'Enter' && navigate(`/teacher/courses/${record.id}/edit`)}
+          >
+            <EditOutlined />
+          </span>
+          <Popconfirm
+            title="确定归档该课程？"
+            description="归档后课程将不再显示在列表中"
+            onConfirm={() => handleDeleteCourse(record.id)}
+          >
+            <span className="action-btn-delete" role="button" tabIndex={0}>
+              <DeleteOutlined />
+            </span>
+          </Popconfirm>
+        </Space>
+      ),
     },
   ];
 
@@ -160,120 +262,237 @@ export default function TeacherDashboard() {
     },
   ];
 
-  return (
-    <div>
-      <PageHeader
-        title="教学控制台"
-        subtitle="欢迎回来，查看教学概况"
-      />
+  const formatAnnouncementDate = (dateStr) => {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return `${d.getMonth() + 1}月${d.getDate()}日`;
+  };
 
-      {/* Stat Cards */}
-      <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
-        {statCards.map((card, idx) => (
-          <Col xs={24} sm={12} lg={6} key={idx}>
-            <StatCard {...card} />
+  return (
+    <div className="teacher-dashboard">
+      <div className="dashboard-page-header">
+        <h1 className="dashboard-page-title">教学控制面板</h1>
+        <Space>
+          <Button icon={<ReloadOutlined />} onClick={fetchDashboard} loading={loading}>
+            刷新数据
+          </Button>
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => navigate('/teacher/courses/create')}
+          >
+            新建课程
+          </Button>
+        </Space>
+      </div>
+
+      <Row gutter={[16, 16]} style={{ marginBottom: 20 }}>
+        {statCards.map((card) => (
+          <Col xs={24} sm={12} lg={6} key={card.label}>
+            <div className="stat-card">
+              <div>
+                <div className="stat-label">{card.label}</div>
+                <div className="stat-value">{card.value}</div>
+              </div>
+              <div
+                className="stat-icon-wrap"
+                style={{ background: card.iconBg, color: card.iconColor }}
+              >
+                {card.icon}
+              </div>
+            </div>
           </Col>
         ))}
       </Row>
 
-      <Row gutter={[16, 16]}>
-        {/* Recent Courses Table */}
-        <Col xs={24} lg={14}>
-          <Card
-            title={<Space><BookOutlined />最近课程</Space>}
-            extra={<a onClick={() => navigate('/teacher/courses')}>查看全部</a>}
+      <Card
+        className="panel-card"
+        title={(
+          <span>
+            <ClockCircleOutlined className="panel-title-icon" />
+            最近课程
+          </span>
+        )}
+        extra={(
+          <Button
+            className="view-all-btn"
+            icon={<EyeOutlined />}
+            onClick={() => navigate('/teacher/courses')}
           >
-            {courses.length === 0 ? (
-              <EmptyState description="暂无课程数据" />
+            查看全部
+          </Button>
+        )}
+      >
+        {courses.length === 0 ? (
+          <EmptyState
+            description="暂无课程数据"
+            actionText="新建课程"
+            onAction={() => navigate('/teacher/courses/create')}
+          />
+        ) : (
+          <Table
+            className="courses-table"
+            dataSource={courses}
+            columns={courseColumns}
+            rowKey="id"
+            pagination={false}
+            size="middle"
+          />
+        )}
+      </Card>
+
+      <Card
+        className="panel-card"
+        title={(
+          <span>
+            <BarChartOutlined className="panel-title-icon" />
+            知识点掌握情况
+          </span>
+        )}
+        extra={(
+          <Space wrap>
+            <Select
+              style={{ width: 200 }}
+              value={selectedCourseId}
+              onChange={handleCourseChangeForMastery}
+              placeholder="选择课程"
+            >
+              {courses.map((c) => (
+                <Option key={c.id} value={c.id}>{c.name}</Option>
+              ))}
+            </Select>
+            <Select
+              style={{ width: 100 }}
+              value={timeRange}
+              onChange={setTimeRange}
+            >
+              {TIME_RANGE_OPTIONS.map((o) => (
+                <Option key={o.value} value={o.value}>{o.label}</Option>
+              ))}
+            </Select>
+            <Button type="primary" icon={<ExportOutlined />} onClick={() => message.info('导出功能开发中')}>
+              导出
+            </Button>
+          </Space>
+        )}
+      >
+        <div className="mastery-legend">
+          <span><span className="dot" style={{ background: '#52c41a' }} />优秀掌握 (&gt;=80%学生)</span>
+          <span><span className="dot" style={{ background: '#faad14' }} />良好掌握 (60-80%学生)</span>
+          <span><span className="dot" style={{ background: '#ff4d4f' }} />需要强化 (&lt;60%学生)</span>
+        </div>
+
+        {knowledgeMastery.length === 0 ? (
+          <div className="mastery-empty">
+            <PieChartOutlined className="empty-icon" />
+            <div style={{ fontSize: 16, color: '#595959', marginBottom: 8 }}>暂无学习掌握度数据</div>
+            <Text type="secondary" style={{ display: 'block', marginBottom: 24 }}>
+              完成课程测评后，这里会显示学生的知识掌握情况分析
+            </Text>
+            <Space>
+              <Button type="primary" icon={<ReloadOutlined />} onClick={fetchDashboard}>
+                刷新数据
+              </Button>
+              <Button
+                icon={<BulbOutlined />}
+                style={{ background: '#faad14', borderColor: '#faad14', color: '#fff' }}
+                onClick={() => message.info('诊断功能开发中，请先完成课程测评')}
+              >
+                诊断问题
+              </Button>
+            </Space>
+          </div>
+        ) : (
+          <GroupedBarChart
+            xAxisData={knowledgeMastery.map((k) => k.name)}
+            series={masterySeries}
+            height={280}
+          />
+        )}
+      </Card>
+
+      <Row gutter={16}>
+        <Col xs={24} lg={12}>
+          <Card
+            className="panel-card"
+            title={(
+              <span>
+                <BellOutlined className="panel-title-icon" />
+                最新通知
+              </span>
+            )}
+          >
+            {announcements.length === 0 ? (
+              <EmptyState description="暂无通知" />
             ) : (
-              <Table
-                dataSource={courses}
-                columns={courseColumns}
-                rowKey="id"
-                pagination={false}
-                size="small"
-              />
+              announcements.slice(0, 5).map((item) => (
+                <div key={item.id} className="notification-item">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <div className="notification-title">{item.title}</div>
+                    <Text type="secondary" style={{ fontSize: 13, flexShrink: 0, marginLeft: 12 }}>
+                      {formatAnnouncementDate(item.createdAt) || fromNow(item.createdAt)}
+                    </Text>
+                  </div>
+                  <div className="notification-meta">
+                    <Tag color="processing" style={{ margin: 0 }}>系统通知</Tag>
+                    <Text type="secondary">对象：教师</Text>
+                  </div>
+                </div>
+              ))
             )}
           </Card>
         </Col>
 
-        {/* Right column */}
-        <Col xs={24} lg={10}>
-          <Space direction="vertical" style={{ width: '100%' }} size={16}>
-            {/* Knowledge Mastery Chart */}
-            <Card title={<Space><CheckCircleOutlined />知识点掌握度</Space>}>
-              {knowledgeMastery.length === 0 ? (
-                <EmptyState description="暂无知识点数据" />
-              ) : (
-                <GroupedBarChart
-                  xAxisData={knowledgeMastery.map((k) => k.name)}
-                  series={masterySeries}
-                  height={240}
-                />
-              )}
-            </Card>
-
-            {/* Announcements & Todos */}
-            <Card
-              title={<Space><BellOutlined />最新通知</Space>}
-              bodyStyle={{ padding: '12px 24px' }}
-            >
-              {announcements.length === 0 && todos.length === 0 ? (
-                <EmptyState description="暂无通知" />
-              ) : (
-                <List
-                  size="small"
-                  dataSource={announcements.slice(0, 3)}
-                  renderItem={(item) => (
-                    <List.Item style={{ padding: '8px 0' }}>
-                      <List.Item.Meta
-                        title={
-                          <Space size={4}>
-                            {item.pinned && <Tag color="red" style={{ fontSize: 10 }}>置顶</Tag>}
-                            <Text style={{ fontSize: 13 }}>{item.title}</Text>
-                          </Space>
-                        }
-                        description={<Text type="secondary" style={{ fontSize: 12 }}>{fromNow(item.createdAt)}</Text>}
-                      />
-                    </List.Item>
-                  )}
-                />
-              )}
-            </Card>
-
-            {/* Quick Todos */}
-            <Card
-              title={<Space><UnorderedListOutlined />待办事项</Space>}
-              bodyStyle={{ padding: '12px 24px' }}
-            >
-              {todos.length === 0 ? (
-                <EmptyState description="暂无待办事项" />
-              ) : (
-                <List
-                  size="small"
-                  dataSource={todos.slice(0, 5)}
-                  renderItem={(item) => (
-                    <List.Item style={{ padding: '8px 0' }}>
-                      <List.Item.Meta
-                        title={
-                          <Space size={4}>
-                            <Tag
-                              color={item.priority === 'HIGH' ? 'red' : item.priority === 'MEDIUM' ? 'orange' : 'blue'}
-                              style={{ fontSize: 10 }}
-                            >
-                              {item.priority === 'HIGH' ? '高' : item.priority === 'MEDIUM' ? '中' : '低'}
-                            </Tag>
-                            <Text style={{ fontSize: 13 }}>{item.content}</Text>
-                          </Space>
-                        }
-                        description={<Text type="secondary" style={{ fontSize: 12 }}>{fromNow(item.createdAt)}</Text>}
-                      />
-                    </List.Item>
-                  )}
-                />
-              )}
-            </Card>
-          </Space>
+        <Col xs={24} lg={12}>
+          <Card
+            className="panel-card"
+            title={(
+              <span>
+                <UnorderedListOutlined className="panel-title-icon" />
+                待办事项
+              </span>
+            )}
+            extra={(
+              <Button
+                className="mark-all-btn"
+                size="small"
+                icon={<CheckCircleOutlined />}
+                onClick={() => {
+                  if (todos.length === 0) {
+                    message.info('暂无待办事项');
+                  } else {
+                    message.success('已全部标记');
+                  }
+                }}
+              >
+                全部标记
+              </Button>
+            )}
+          >
+            {todos.length === 0 ? (
+              <div className="todo-empty">
+                <CheckCircleOutlined className="empty-icon" />
+                <div style={{ fontSize: 15, color: '#595959', marginBottom: 8 }}>暂无待办事项</div>
+                <Text type="secondary">
+                  创建课程或发布测评后，相关任务会显示在这里
+                </Text>
+              </div>
+            ) : (
+              todos.slice(0, 5).map((item) => (
+                <div key={item.id} className="notification-item">
+                  <Space>
+                    <Tag color={item.priority === 'HIGH' ? 'red' : 'blue'}>
+                      {item.priority === 'HIGH' ? '高' : '中'}
+                    </Tag>
+                    <Text>{item.content}</Text>
+                  </Space>
+                  <div style={{ marginTop: 4 }}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>{fromNow(item.createdAt)}</Text>
+                  </div>
+                </div>
+              ))
+            )}
+          </Card>
         </Col>
       </Row>
     </div>
