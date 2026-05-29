@@ -20,6 +20,7 @@ const TeacherGrading = lazy(() => import('./pages/teacher/Grading'));
 const TeacherLearningAnalytics = lazy(() => import('./pages/teacher/LearningAnalytics'));
 const TeacherMessages = lazy(() => import('./pages/teacher/Messages'));
 const TeacherCourses = lazy(() => import('./pages/teacher/TeacherCourses'));
+const CourseEdit = lazy(() => import('./pages/teacher/CourseEdit'));
 
 // Student pages
 const StudentDashboard = lazy(() => import('./pages/student/Dashboard'));
@@ -124,6 +125,22 @@ export default function App() {
             element={
               <ProtectedRoute roles={[ROLES.TEACHER]}>
                 <SuspenseWrapper><TeacherCourses /></SuspenseWrapper>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teacher/courses/create"
+            element={
+              <ProtectedRoute roles={[ROLES.TEACHER]}>
+                <SuspenseWrapper><CourseEdit /></SuspenseWrapper>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/teacher/courses/:courseId/edit"
+            element={
+              <ProtectedRoute roles={[ROLES.TEACHER]}>
+                <SuspenseWrapper><CourseEdit /></SuspenseWrapper>
               </ProtectedRoute>
             }
           />

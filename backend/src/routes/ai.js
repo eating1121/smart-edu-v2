@@ -1,17 +1,19 @@
 import { Router } from 'express';
 import { authMiddleware } from '../middleware/auth.js';
-import { createTask } from '../services/taskService.js';
+import { createTask, simulateTask } from '../services/taskService.js';
 
 const router = Router();
 
 router.post('/syllabus/generate', authMiddleware, async (req, res) => {
-  const taskId = await createTask('SYLLABUS_GENERATION');
-  res.status(202).json({ code: 202, data: { taskId, status: 'PENDING', estimatedTime: 30 } });
+  const task = await createTask('SYLLABUS_GENERATION');
+  setImmediate(() => simulateTask(task.id));
+  res.status(202).json({ code: 202, data: { taskId: task.id, status: 'PENDING', estimatedTime: 30 } });
 });
 
 router.post('/exam/generate', authMiddleware, async (req, res) => {
-  const taskId = await createTask('EXAM_GENERATION');
-  res.status(202).json({ code: 202, data: { taskId, status: 'PENDING', estimatedTime: 30 } });
+  const task = await createTask('EXAM_GENERATION');
+  setImmediate(() => simulateTask(task.id));
+  res.status(202).json({ code: 202, data: { taskId: task.id, status: 'PENDING', estimatedTime: 30 } });
 });
 
 router.post('/practice-assistant', authMiddleware, async (req, res) => {

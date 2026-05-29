@@ -1,37 +1,58 @@
 import prisma from '../db.js';
+import { runKnowledgeBuildTask } from './knowledgeBuildService.js';
 
-export async function createTask(type, estimatedTime = 30) {
+export async function createTask(type, estimatedTime = 30, metadata = null) {
   const task = await prisma.task.create({
     data: {
       id: `task-${type.toLowerCase()}-${Date.now()}`,
       type,
       status: 'PENDING',
-      estimatedTime
-    }
+      estimatedTime,
+      result: metadata ? JSON.stringify(metadata) : null,
+    },
   });
-  simulateExecution(task.id);
-  return task.id;
+  return task;
+}
+
+export async function createKnowledgeBuildTask(courseId) {
+  const task = await createTask('KNOWLEDGE_BUILD', 60, { courseId });
+  setImmediate(() => runKnowledgeBuildTask(task.id, courseId));
+  return task;
 }
 
 export async function getTask(taskId) {
   return await prisma.task.findUnique({ where: { id: taskId } });
 }
 
-async function simulateExecution(taskId) {
+export async function simulateTask(taskId) {
   try {
     await prisma.task.update({ where: { id: taskId }, data: { status: 'PROCESSING', progress: 10 } });
-    // Simulate async work
-    await new Promise(r => setTimeout(r, 5000));
-    await prisma.task.update({ where: { id: taskId }, data: { status: 'COMPLETED', progress: 100, message: '处理完成' } });
+    await new Promise((r) => setTimeout(r, 5000));
+    await prisma.task.update({
+      where: { id: taskId },
+      data: { status: 'COMPLETED', progress: 100, message: '处理完成' },
+    });
   } catch (err) {
-    await prisma.task.update({ where: { id: taskId }, data: { status: 'FAILED', message: err.message } });
+    await prisma.task.update({
+      where: { id: taskId },
+      data: { status: 'FAILED', message: err.message },
+    });
   }
+}
+
+/** @deprecated use createTask + specific runner */
+export async function createTaskWithSimulation(type, estimatedTime = 30) {
+  const task = await createTask(type, estimatedTime);
+  setImmediate(() => simulateTask(task.id));
+  return task.id;
 }
 
 export async function recoverPendingTasks() {
   const result = await prisma.task.updateMany({
     where: { status: { in: ['PENDING', 'PROCESSING'] } },
-    data: { status: 'FAILED', message: '服务重启，任务已终止' }
+    data: { status: 'FAILED', message: '服务重启，任务已终止' },
   });
-  console.log(`✅ 恢复 ${result.count} 个悬空任务为 FAILED`);
+  if (result.count > 0) {
+    console.log(`✅ 恢复 ${result.count} 个悬空任务为 FAILED`);
+  }
 }

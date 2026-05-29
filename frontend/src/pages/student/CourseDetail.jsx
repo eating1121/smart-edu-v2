@@ -4,14 +4,16 @@ import {
   Card, Table, Tag, Button, Progress, Typography, Descriptions, message,
 } from 'antd';
 import {
-  DownloadOutlined, PlayCircleOutlined, FileOutlined, PictureOutlined,
-  VideoCameraOutlined, FilePdfOutlined,
+  DownloadOutlined, FileOutlined, PictureOutlined,
+  VideoCameraOutlined, FilePdfOutlined, ReadOutlined,
 } from '@ant-design/icons';
 import { useAuth } from '../../hooks/useAuth';
 import courseApi from '../../api/courseApi';
+import knowledgeApi from '../../api/knowledgeApi';
 import Loading from '../../components/common/Loading';
 import EmptyState from '../../components/common/EmptyState';
 import PageHeader from '../../components/common/PageHeader';
+import KnowledgeOverview from '../../components/knowledge/KnowledgeOverview';
 import { formatDate } from '../../utils/date';
 
 const { Title, Text } = Typography;
@@ -41,6 +43,8 @@ export default function CourseDetail() {
   const [loading, setLoading] = useState(true);
   const [course, setCourse] = useState(null);
   const [materials, setMaterials] = useState([]);
+  const [overview, setOverview] = useState(null);
+  const [overviewLoading, setOverviewLoading] = useState(false);
   const [downloading, setDownloading] = useState(null);
 
   useEffect(() => {
@@ -61,6 +65,21 @@ export default function CourseDetail() {
       }
     };
     fetchData();
+  }, [courseId]);
+
+  useEffect(() => {
+    if (!courseId) return;
+    (async () => {
+      setOverviewLoading(true);
+      try {
+        const res = await knowledgeApi.getKnowledgeOverview(courseId);
+        setOverview(res?.data || null);
+      } catch {
+        setOverview(null);
+      } finally {
+        setOverviewLoading(false);
+      }
+    })();
   }, [courseId]);
 
   const handleDownload = async (material) => {
@@ -175,6 +194,18 @@ export default function CourseDetail() {
           ))}
         </Card>
       )}
+
+      {/* Course Knowledge Overview */}
+      <Card
+        title={<><ReadOutlined style={{ marginRight: 8 }} />课程知识概览</>}
+        style={{ marginBottom: 16 }}
+      >
+        <KnowledgeOverview
+          overview={overview}
+          loading={overviewLoading}
+          emptyDescription="教师尚未生成课程知识概览"
+        />
+      </Card>
 
       {/* Materials */}
       <Card title={`课程资料 (${materials.length})`}>

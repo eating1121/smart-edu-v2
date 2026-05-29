@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import prisma from '../db.js';
 import { authMiddleware } from '../middleware/auth.js';
+import { getOwnedCourse } from '../utils/courseAccess.js';
 
 const router = Router();
 
@@ -53,8 +54,35 @@ router.post('/', authMiddleware, async (req, res) => {
 });
 
 router.put('/:id', authMiddleware, async (req, res) => {
-  const course = await prisma.course.update({ where: { id: Number(req.params.id) }, data: req.body });
+  const courseId = Number(req.params.id);
+  const existing = await getOwnedCourse(res, courseId, req.user);
+  if (!existing) return;
+
+  const { name, subject, description, status } = req.body;
+  const data = {};
+  if (name !== undefined) data.name = String(name).trim();
+  if (subject !== undefined) data.subject = String(subject).trim();
+  if (description !== undefined) data.description = description;
+  if (status !== undefined) data.status = status;
+
+  if (data.name === '') {
+    return res.status(400).json({ code: 400, message: '课程名称不能为空' });
+  }
+
+  const course = await prisma.course.update({ where: { id: courseId }, data });
   res.json({ code: 200, message: 'success', data: course });
+});
+
+router.delete('/:id', authMiddleware, async (req, res) => {
+  const courseId = Number(req.params.id);
+  const existing = await getOwnedCourse(res, courseId, req.user);
+  if (!existing) return;
+
+  await prisma.course.update({
+    where: { id: courseId },
+    data: { status: 'ARCHIVED' },
+  });
+  res.json({ code: 200, message: 'success' });
 });
 
 router.post('/:id/enroll', authMiddleware, async (req, res) => {

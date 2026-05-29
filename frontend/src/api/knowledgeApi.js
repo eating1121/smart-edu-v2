@@ -2,41 +2,48 @@ import client from './client';
 
 const knowledgeApi = {
   /**
-   * POST /api/v1/courses/{courseId}/knowledge-base/upload
+   * POST /api/v1/knowledge/courses/{courseId}/documents
    */
   uploadKnowledgeFiles(courseId, formData) {
-    return client.post(`/courses/${courseId}/knowledge-base/upload`, formData, {
+    return client.post(`/knowledge/courses/${courseId}/documents`, formData, {
       headers: { 'Content-Type': 'multipart/form-data' },
       timeout: 180000,
     });
   },
 
   /**
-   * GET /api/v1/courses/{courseId}/knowledge-base/documents
+   * GET /api/v1/knowledge/courses/{courseId}/documents
    */
   getKnowledgeDocuments(courseId, params = {}) {
-    return client.get(`/courses/${courseId}/knowledge-base/documents`, { params });
+    return client.get(`/knowledge/courses/${courseId}/documents`, { params });
   },
 
   /**
-   * DELETE /api/v1/courses/{courseId}/knowledge-base/documents/{docId}
+   * DELETE /api/v1/knowledge/documents/{docId}
    */
-  deleteKnowledgeDocument(courseId, docId) {
-    return client.delete(`/courses/${courseId}/knowledge-base/documents/${docId}`);
+  deleteKnowledgeDocument(_courseId, docId) {
+    return client.delete(`/knowledge/documents/${docId}`);
   },
 
   /**
-   * POST /api/v1/courses/{courseId}/knowledge-base/build
+   * POST /api/v1/knowledge/courses/{courseId}/build
    */
   buildKnowledgeBase(courseId) {
-    return client.post(`/courses/${courseId}/knowledge-base/build`);
+    return client.post(`/knowledge/courses/${courseId}/build`);
   },
 
   /**
-   * GET /api/v1/courses/{courseId}/knowledge-base/status
+   * GET /api/v1/knowledge/courses/{courseId}/status
    */
   getKnowledgeBaseStatus(courseId) {
-    return client.get(`/courses/${courseId}/knowledge-base/status`);
+    return client.get(`/knowledge/courses/${courseId}/status`);
+  },
+
+  /**
+   * GET /api/v1/knowledge/courses/{courseId}/overview
+   */
+  getKnowledgeOverview(courseId) {
+    return client.get(`/knowledge/courses/${courseId}/overview`);
   },
 
   /**

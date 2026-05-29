@@ -32,6 +32,11 @@ async function main() {
     update: {},
     create: { key: 'model_name', value: 'deepseek-chat' },
   });
+  await prisma.sysConfig.upsert({
+    where: { key: 'max_upload_size_mb' },
+    update: { value: '200' },
+    create: { key: 'max_upload_size_mb', value: '200' },
+  });
 
   // -- Resource seeds --
   const existingResources = await prisma.resource.count();

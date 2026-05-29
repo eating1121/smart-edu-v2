@@ -89,20 +89,36 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
 // GET /api/v1/teachers/courses
 router.get('/courses', authMiddleware, async (req, res) => {
   try {
-    const { teacherId } = req.query;
+    const { teacherId, page = 1, size = 20, keyword } = req.query;
     const tid = Number(teacherId || (req.user?.id));
-    if (!tid) return res.json({ code: 200, message: 'success', data: [] });
+    if (!tid) return res.json({ code: 200, message: 'success', data: { content: [], totalElements: 0, totalPages: 0, page: 1, size: 20 } });
 
-    const courses = await prisma.course.findMany({
-      where: { teacherId: tid },
-      include: { _count: { select: { enrollments: true } } },
-      orderBy: { createdAt: 'desc' }
-    });
+    const where = { teacherId: tid, status: { not: 'ARCHIVED' } };
+    if (keyword) {
+      where.name = { contains: keyword };
+    }
+
+    const [total, courses] = await Promise.all([
+      prisma.course.count({ where }),
+      prisma.course.findMany({
+        where,
+        skip: (Number(page) - 1) * Number(size),
+        take: Number(size),
+        include: { _count: { select: { enrollments: true } } },
+        orderBy: { createdAt: 'desc' }
+      })
+    ]);
 
     res.json({
       code: 200,
       message: 'success',
-      data: courses.map(c => ({ ...c, studentCount: c._count.enrollments, _count: undefined }))
+      data: {
+        content: courses.map(c => ({ ...c, studentCount: c._count.enrollments, _count: undefined })),
+        totalElements: total,
+        totalPages: Math.ceil(total / Number(size)),
+        page: Number(page),
+        size: Number(size)
+      }
     });
   } catch (err) {
     res.status(500).json({ code: 500, message: err.message });

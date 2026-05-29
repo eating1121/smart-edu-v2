@@ -2,7 +2,8 @@ import 'express-async-errors';
 import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
-import prisma from './db.js';
+import { recoverPendingTasks } from './services/taskService.js';
+import { getUploadDir } from './services/uploadService.js';
 
 import authRoutes from './routes/auth.js';
 import courseRoutes from './routes/courses.js';
@@ -24,6 +25,7 @@ const PORT = process.env.PORT || 8080;
 
 app.use(cors());
 app.use(express.json({ limit: '50mb' }));
+app.use('/uploads', express.static(getUploadDir()));
 
 // Routes
 app.use('/api/v1/auth', authRoutes);
@@ -54,6 +56,7 @@ app.use((err, req, res, next) => {
   });
 });
 
-app.listen(PORT, () => {
+app.listen(PORT, async () => {
+  await recoverPendingTasks();
   console.log(`✅ SmartEdu 后端运行在 http://localhost:${PORT}`);
 });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
   Card, Table, Button, Space, message, Tag, Typography,
-  Popconfirm, Modal, Form, Input, Select,
+  Popconfirm, Modal, Form, Input,
 } from 'antd';
 import {
   PlusOutlined, BookOutlined, EditOutlined, DeleteOutlined,
@@ -16,28 +16,13 @@ import { formatDate } from '../../utils/date';
 
 const { Text } = Typography;
 const { TextArea } = Input;
-const { Option } = Select;
 
-const COURSE_SUBJECTS = [
-  { value: 'MATH', label: '数学' },
-  { value: 'CHINESE', label: '语文' },
-  { value: 'ENGLISH', label: '英语' },
-  { value: 'PHYSICS', label: '物理' },
-  { value: 'CHEMISTRY', label: '化学' },
-  { value: 'BIOLOGY', label: '生物' },
-  { value: 'HISTORY', label: '历史' },
-  { value: 'GEOGRAPHY', label: '地理' },
-  { value: 'POLITICS', label: '政治' },
-  { value: 'MUSIC', label: '音乐' },
-  { value: 'ART', label: '美术' },
-  { value: 'PE', label: '体育' },
-  { value: 'OTHER', label: '其他' },
-];
 
 const STATUS_MAP = {
   ACTIVE: { color: 'green', text: '进行中' },
   PENDING: { color: 'orange', text: '待开始' },
   FINISHED: { color: 'default', text: '已结束' },
+  ARCHIVED: { color: 'default', text: '已归档' },
 };
 
 export default function TeacherCourses() {
@@ -45,6 +30,7 @@ export default function TeacherCourses() {
   const [loading, setLoading] = useState(false);
   const [courses, setCourses] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, size: 20, total: 0 });
+  const [keyword, setKeyword] = useState('');
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [createLoading, setCreateLoading] = useState(false);
   const [form] = Form.useForm();
@@ -52,7 +38,7 @@ export default function TeacherCourses() {
   const fetchCourses = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await courseApi.getMyCourses({ page: pagination.page, size: pagination.size });
+      const res = await courseApi.getMyCourses({ page: pagination.page, size: pagination.size, keyword });
       const data = res?.data;
       if (data) {
         setCourses(Array.isArray(data.content) ? data.content : Array.isArray(data) ? data : []);
@@ -68,7 +54,16 @@ export default function TeacherCourses() {
     } finally {
       setLoading(false);
     }
-  }, [pagination.page, pagination.size]);
+  }, [pagination.page, pagination.size, keyword]);
+
+  const handleSearch = () => {
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
+
+  const handleReset = () => {
+    setKeyword('');
+    setPagination((prev) => ({ ...prev, page: 1 }));
+  };
 
   useEffect(() => {
     fetchCourses();
@@ -93,7 +88,7 @@ export default function TeacherCourses() {
   const handleDelete = async (courseId) => {
     try {
       await courseApi.deleteCourse(courseId);
-      message.success('删除成功');
+      message.success('课程已归档');
       fetchCourses();
     } catch (err) {
       message.error(err.message || '删除失败');
@@ -115,14 +110,11 @@ export default function TeacherCourses() {
       ),
     },
     {
-      title: '科目',
+      title: '学科',
       dataIndex: 'subject',
       key: 'subject',
       width: 100,
-      render: (val) => {
-        const subj = COURSE_SUBJECTS.find((s) => s.value === val);
-        return subj?.label || val || '-';
-      },
+      render: (val) => val || '-',
     },
     {
       title: '学生数',
@@ -162,8 +154,8 @@ export default function TeacherCourses() {
             编辑
           </Button>
           <Popconfirm
-            title="确定删除该课程？"
-            description="删除后相关数据将不可恢复"
+            title="确定归档该课程？"
+            description="归档后课程将不再显示在列表中，相关数据会保留"
             onConfirm={() => handleDelete(record.id)}
           >
             <Button type="text" size="small" danger icon={<DeleteOutlined />}>
@@ -197,6 +189,25 @@ export default function TeacherCourses() {
       />
 
       <Card>
+        <div style={{ marginBottom: 16, display: 'flex', justifyContent: 'flex-end', gap: 8 }}>
+          <Input
+            placeholder="搜索课程名称..."
+            value={keyword}
+            onChange={(e) => setKeyword(e.target.value)}
+            onPressEnter={handleSearch}
+            style={{ width: 250 }}
+            suffix={
+              keyword ? (
+                <Button type="text" onClick={handleReset}>
+                  清除
+                </Button>
+              ) : null
+            }
+          />
+          <Button onClick={handleSearch} icon={<ReloadOutlined />}>
+            搜索
+          </Button>
+        </div>
         {courses.length === 0 && !loading ? (
           <EmptyState
             description="暂无课程，点击上方按钮创建"
@@ -248,14 +259,10 @@ export default function TeacherCourses() {
           </Form.Item>
           <Form.Item
             name="subject"
-            label="科目"
-            rules={[{ required: true, message: '请选择科目' }]}
+            label="学科"
+            rules={[{ required: true, message: '请输入学科' }]}
           >
-            <Select placeholder="选择科目">
-              {COURSE_SUBJECTS.map((s) => (
-                <Option key={s.value} value={s.value}>{s.label}</Option>
-              ))}
-            </Select>
+            <Input placeholder="例如：数学、计算机" maxLength={50} />
           </Form.Item>
           <Form.Item name="description" label="课程描述">
             <TextArea
